@@ -8,7 +8,7 @@ Tap **Num 5** to push your glasses onto your forehead. Tap again to lower them. 
 <p align="center">
   <img src="docs/jason-shades-up.png" width="460" alt="Jason in a cream pinstripe jacket with aviator sunglasses resting on his swept-back hair">
   <br>
-  <em>AI-enhanced in-game screenshot by JokerXue</em>
+  <em>Virtual photography by JokerXue</em>
 </p>
 
 ## Quick start

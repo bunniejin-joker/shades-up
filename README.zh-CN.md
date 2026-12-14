@@ -8,7 +8,7 @@
 <p align="center">
   <img src="docs/jason-shades-up.png" width="460" alt="杰森身穿米白色细条纹西装，飞行员墨镜架在向后梳起的头发上">
   <br>
-  <em>实机截图由 JokerXue 拍摄，经 AI 增强</em>
+  <em>游戏摄影 · JokerXue</em>
 </p>
 
 ## 快速上手

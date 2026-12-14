@@ -1,0 +1,382 @@
+/* The site uses its own font files. Licenses are in this directory. */
+@font-face {
+  font-family: Anton;
+  src: url("anton-latin.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("dm-sans-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+:root {
+  --paper: #f8f5ed;
+  --ink: #161614;
+  --mute: #56554f;
+  --gold: #ffbb53;
+  --bronze: #965421;
+  --rule: rgba(46,34,19,.18);
+  --mono: "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --display: Anton, Impact, "Arial Narrow", sans-serif;
+  --wrap: min(85%, 1280px);
+  scroll-behavior: smooth;
+  scroll-padding-top: 16px;
+}
+* {box-sizing: border-box}
+body,h1,h2,h3,p,ol,dl,dd {margin: 0}
+body {
+  font-family: "DM Sans", Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] {display: none !important}
+::selection {background: var(--gold); color: var(--ink)}
+a {color: inherit; text-underline-offset: .22em}
+button, input {font: inherit; cursor: pointer; color: inherit}
+button {padding: 0; background: transparent; border: 0}
+:focus-visible {outline: 3px solid #3682cb; outline-offset: 5px}
+img {display: block; max-width: 100%; height: auto}
+.wrap {width: var(--wrap); margin-inline: auto}
+.ico {width: 1.18em; height: 1.18em; flex: none; vertical-align: middle}
+.out {width: 1em; height: 1em}
+.skip {position: absolute; top: -140px; left: 20px; background: var(--paper); padding: 10px 20px; z-index: 10}
+.skip:focus {top: 12px}
+header {position: absolute; inset: 0 0 auto; z-index: 5; color: #fffbf2}
+.nav,nav,.tools,.wordmark,.github,.locale,.foot,.top {display: flex; align-items: center}
+.nav {height: 92px; border-bottom: 1px solid #ffffff38; justify-content: space-between; gap: 24px}
+.nav a,.wordmark,.actions a,.top,.section-link {text-decoration: none}
+.wordmark {gap: 12px; font: 400 25px/1 var(--display); letter-spacing: .015em; text-transform: uppercase; white-space: nowrap}
+.wordmark span {transform: skew(-9deg)}
+.glass {color: var(--gold); width: 50px; height: 33px}
+nav {gap: clamp(25px, 3.15vw, 60px)}
+nav a,.tools a {padding-block: 11px; font-size: 15px; font-weight: 600; line-height: 1.3; text-shadow: 0 1px 7px #1117}
+nav a:hover,.tools a:hover,a.guide:hover,.section-link:hover,.foot a:hover {color: var(--gold)}
+.tools {gap: 24px}
+.github,.locale,.top {gap: 8px}
+.nav .github {padding: 10px 15px; border-radius: 6px; border: 1px solid #ffffff6e; background: #17151269}
+.github .git {width: 19px; height: 19px}
+.nav .github:hover {border-color: var(--gold); background: #171512bb}
+.menu-button {display: none}
+.hero {
+  isolation: isolate;
+  min-height: clamp(710px, 52vw, 940px);
+  min-height: clamp(710px, max(86svh, 51vw), 940px);
+  position: relative;
+  display: grid;
+  align-items: center;
+  padding: 135px 0 110px;
+  color: #fff9e9;
+  background: #141310;
+}
+.photo,.photo::after {position: absolute; inset: 0; z-index: -1}
+.photo {overflow: hidden}
+.photo img {width: 70%; margin-left: auto; height: 100%; object-fit: cover; object-position: 51% 26%}
+.photo::after {content:""; z-index: 1;
+  background:
+    linear-gradient(180deg,rgba(11,10,8,.88),rgba(10,9,7,.33) 15%,transparent 36%,transparent 70%,rgba(10,8,5,.65)),
+    linear-gradient(90deg,#141310 0%,#141310 30%,rgba(20,19,16,.89) 38%,rgba(20,19,16,.46) 51%,transparent 65%);
+}
+.intro {position: relative; padding-top: 7px}
+.eyebrow,.section-link,.byline,.demo-heading,.facts,.index {display: flex; align-items: center}
+.eyebrow,.section-link,.demo-heading,.index {
+  font: 700 13px/1.35 "DM Sans", "Microsoft YaHei", sans-serif;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.eyebrow {color: var(--bronze); gap: 15px}
+.hero .eyebrow,.install .eyebrow {color: var(--gold)}
+.slashes {
+  display: inline-block;
+  width: 26px;
+  height: 14px;
+  margin-left: 2px;
+  transform: skew(-25deg);
+  background: repeating-linear-gradient(90deg, currentColor 0 5px,transparent 5px 9px)
+}
+h1,h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.04;
+  letter-spacing: -.023em;
+  text-wrap: balance;
+}
+h1 {
+  width: fit-content;
+  max-width: 100%;
+  font-size: clamp(92px,10.15vw,162px);
+  margin: 25px 0 24px -.015em;
+  line-height: 1.09;
+  transform: skew(-9deg);
+  white-space: nowrap;
+  text-shadow: 0 6px 16px #0b090525;
+  padding-left: .045em;
+}
+h1 em {font-style: normal; color: var(--gold)}
+.lead {font-size: clamp(25px,2.02vw,34px); line-height: 1.25; font-weight: 650; letter-spacing: -.033em}
+.sub {max-width: min(450px,42vw); margin-top: 13px; color: #e3dfd5; font-size: clamp(17px,1.27vw,21px); line-height: 1.57}
+.actions,.get {display: flex; gap: 29px; align-items: center; margin-top: 34px; flex-wrap: wrap}
+.button,a.guide,.text-link,.section-link,.byline {display: inline-flex; align-items: center; gap: 10px; text-decoration: none}
+.button,a.guide,.text-link {font-weight: 700; font-size: 16px}
+.button {
+  justify-content: center;
+  background: var(--gold); color: #211608;
+  min-height: 58px;
+  padding: 15px 26px;
+  border-radius: 6px;
+  transition: background .16s, transform .16s;
+}
+.button:hover {background: #ffce7a; transform: translateY(-2px)}
+.button:active {transform: translateY(0)}
+.button .ico {width: 22px; height: 22px; stroke-width: 2.25}
+a.guide {padding-block: 12px}
+a.guide .ico {width: 21px; height: 21px}
+.facts {gap: 10px; margin-top: 19px; color: #c7c3ba; font-size: 13px; font-weight: 500}
+.facts span {color: #aaa397}
+.facts a {text-decoration: none}
+.facts a:hover {text-decoration: underline}
+.facts .windows {width: 15px; height: 15px; margin-right: -4px}
+.bottom {position: absolute; bottom: 28px; inset-inline: 0; display: flex; justify-content: space-between; align-items: center}
+.section-link {font-size: 11px; padding-block: 7px; color: #e2ded3}
+.section-link svg {width: 17px; height: 20px; color: var(--gold)}
+.byline {font-size: 13px; color: #fffdf8; text-shadow: 0 1px 3px #000; gap: 8px}
+.split {display: grid; grid-template-columns: 45% 49%; justify-content: space-between}
+.controls,.install,.questions,.story {padding-block: clamp(68px, 7.4vw, 120px)}
+h2 {font-size: clamp(52px,5.0vw,77px); margin-top: 19px}
+.bindings {margin: 33px 0 28px}
+.bindings div {position: relative; padding: 20px 0 20px 98px; border-top: 1px solid var(--rule)}
+.bindings div:last-child {padding-bottom: 0}
+dt,h3 {font-size: 21px; line-height: 1.33; font-weight: 740; letter-spacing: -.025em}
+kbd {position: absolute; left: 0; top: 23px; background: #fffdf6; padding: 9px 5px; min-width: 75px; text-align: center; border: 1px solid #b9b6ae; border-radius: 7px; box-shadow: 0 3px 0 #b9b6ae; font: bold 16px/1.2 var(--mono)}
+dd {margin-top: 6px; color: var(--mute); line-height: 1.52; font-size: 16px}
+.text-link {gap: 7px; border-bottom: 1px solid currentColor; padding-bottom: 2px}
+.text-link:hover,.answers a:hover {color: var(--bronze)}
+.demo {align-self: stretch; background: #ede9df; border-radius: 12px; display: flex; flex-direction: column; padding: 26px clamp(18px,2.6vw,48px) 25px}
+.demo-heading {font-size: 12px; letter-spacing: .15em; color: #51493d; justify-content: space-between}
+.demo-heading button {display: inline-flex; align-items: center; font-size: 13px; line-height: 1.6; letter-spacing: 0; font-weight: 650; gap: 6px; min-height: 35px; color: var(--ink)}
+.demo-heading button:hover {color: var(--bronze)}
+.grid {
+  position: relative; display: grid; place-items: center; min-height: 215px; flex: 1;
+  background: radial-gradient(ellipse,transparent 36%,#ede9df 75%),
+    linear-gradient(#635a461a 1px,transparent 1px) center/26px 26px,
+    linear-gradient(90deg,#635a461a 1px,transparent 1px) center/26px 26px;
+}
+.baseline {position: absolute; width: 98%; top: 50%; height: 1px; border-top: 1px dashed #856e4e59}
+.baseline::before,.baseline::after {content:"+";position:absolute;top:-13px;font: 20px/24px var(--mono);color:#78684d}
+.baseline::before {left: -3px}
+.baseline::after {right: -3px}
+#frames {width: 86%; max-width: 455px; filter: drop-shadow(0 14px 7px #31180736); transition: transform .12s}
+.setting {display: grid; grid-template-columns: 80px 1fr 75px; gap: 12px; align-items: center; padding-block: 5px; font-size: 15px; font-weight: 650}
+.setting output {font: 14px/1.4 var(--mono); text-align: right}
+.setting input {appearance: none; margin: 0; width: 100%; height: 32px; background: linear-gradient(to right, #99541f var(--fill),#c8c1b0 var(--fill)) no-repeat center/100% 3px; accent-color: #99541f}
+.setting input::-webkit-slider-thumb {appearance:none; border: 3px solid var(--ink); width: 16px; height: 16px; border-radius: 50%; background: var(--gold)}
+.setting input::-moz-range-thumb {border: 3px solid var(--ink); width: 10px; height: 10px; border-radius: 50%; background: var(--gold)}
+.demo small {color: #625b50; font-size: 13px; padding-top: 12px}
+
+.install {color: var(--paper); background: #1b1a17}
+.requirements {max-width: 800px; margin-top: 22px; color: #dfd9ce}
+.requirements b,.steps b {color: #fffaf0}
+.steps {list-style: none; padding: 0; margin-block: 48px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(28px,4vw,78px)}
+.steps li {border-top: 1px solid #766e5d; padding-top: 22px}
+.index {color: var(--gold); font-size: 15px; font-family: var(--mono)}
+h3 {font-size: 23px; margin-top: 16px}
+.steps p {margin-top: 10px; color: #d2cdbf; font-size: 16px}
+.steps a,.get .text-link:hover {color: var(--gold)}
+.steps a:hover {color: #ffdc9f}
+code {font: .94em/1.3 var(--mono); overflow-wrap: anywhere}
+.get {gap: 34px}
+.get .text-link {font-size: 15px; color: #f0ebde}
+.testing {font-size: 14px; color: #bfb9ad; margin-top: 24px; max-width: 820px}
+.questions,.story .split {grid-template-columns: 36% 59%}
+.questions .text-link {margin-top: 30px}
+.answers {border-top: 1px solid var(--rule)}
+details {border-bottom: 1px solid var(--rule)}
+summary {
+  list-style: none; font-size: clamp(18px,1.4vw,23px); line-height: 1.42; font-weight: 680;
+  letter-spacing: -.02em; padding: 24px 44px 24px 0; position: relative; cursor: pointer;
+}
+summary::-webkit-details-marker {display: none}
+summary::after,summary::before {
+  content: ""; background: currentColor; width: 17px; height: 2px; position: absolute;
+  right: 5px; top: calc(50% - 1px);
+}
+summary::after {transform: rotate(90deg)}
+summary:hover,details[open] summary {color: var(--bronze)}
+details[open] summary::after {display: none}
+details p {padding: 0 30px 26px 0; font-size: 16px; color: #48463f; line-height: 1.69}
+.story {background: #ede7d9}
+.words {font-size: clamp(18px,1.4vw,22px); line-height: 1.64; letter-spacing: -.012em}
+.words p {margin-bottom: 18px}
+.words a:hover {color: var(--bronze)}
+.words .author {font-size: 17px; font-weight: 750; margin-bottom: 30px}
+footer {background: #141310; color: var(--paper)}
+.foot {padding-block: 40px; gap: clamp(25px,4vw,80px); justify-content: space-between}
+.foot p {color: #beb9ad; font-size: 14px; max-width: 620px}
+.top {font-size: 14px; font-weight: 600; white-space: nowrap}
+.top .ico {color: var(--gold); transform: rotate(180deg)}
+:lang(zh) h2 {
+  font-family: "DM Sans", "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: clamp(34px,3.52vw,57px); line-height: 1.22; font-weight: 800;
+  letter-spacing: -.035em; text-transform: none;
+}
+:lang(zh) .lead {letter-spacing: .015em; font-weight: 700}
+:lang(zh) .sub {line-height: 1.74; text-wrap: pretty}
+:lang(zh) dd,:lang(zh) .words,:lang(zh) .steps p {line-height: 1.8}
+:lang(zh) dt,:lang(zh) h3,:lang(zh) summary {letter-spacing: 0}
+@media (min-width: 1780px) {
+  .photo {left: 50%; width: min(100%,2300px); transform: translateX(-50%)}
+  .photo img {object-position: 51% 18%}
+  .photo::before {
+    content: ""; z-index: 2; position: absolute; inset: 0;
+    background: linear-gradient(90deg,#141310,transparent 17%,transparent 83%,#141310);
+  }
+}
+@media (max-width: 1100px) {
+  :root {--wrap: 89%}
+  nav {gap: 22px}
+  .nav {height: 81px; gap: 18px}
+  .tools {gap: 18px}
+  .actions {gap: 22px}
+  .button {padding-inline: 21px}
+  .bindings div {padding-left: 86px}
+  .split {grid-template-columns: 47% 49%}
+  .setting {grid-template-columns: 67px minmax(0,1fr) 68px; gap: 8px}
+  kbd {min-width: 66px; font-size: 15px}
+  .sub {max-width: 43vw}
+}
+@media (max-width: 920px) {
+  .wordmark {font-size: 22px; gap: 8px}
+  .glass {width: 42px}
+  nav {gap: 17px}
+  .nav .github {padding-inline: 10px}
+  .hero {min-height: 685px; padding: 125px 0 105px}
+  .photo img {width: 66%}
+  .photo::after {
+    background: linear-gradient(180deg,#0d0b09d9,transparent 33%,transparent 63%,#0b0907ad),
+      linear-gradient(90deg,#141310 34%,#141310df 41%,#14131078 53%,transparent 68%);
+  }
+  h1 {font-size: 10.9vw}
+  .lead {font-size: 23px}
+  .actions {gap: 17px}
+  .button,a.guide {font-size: 15px; gap: 8px}
+  .button {padding-inline: 16px; min-height: 53px}
+  .facts {font-size: 12px; gap: 7px}
+  .steps {gap: 22px}
+  .steps h3 {font-size: 20px}
+  .controls {grid-template-columns: 1fr; gap: 42px}
+  .grid {min-height: 265px}
+  .demo {padding: 20px 36px 30px}
+  .demo small {padding-top: 6px}
+  .bindings div {padding-left: 95px; min-height: 83px}
+  .questions,.story .split {grid-template-columns: 33% 62%}
+}
+@media (max-width: 820px) {
+  .nav {height: 74px; position: relative}
+  .nav:not(.enhanced) {height: auto; padding-top: 16px; flex-wrap: wrap; gap: 10px}
+  .nav:not(.enhanced) nav {order: 3; flex-basis: 100%; justify-content: space-between}
+  .nav:not(.enhanced) nav a {font-size: 14px}
+  .enhanced nav {
+    position: absolute; inset: 100% 0 auto; display: grid; gap: 0; padding: 9px 21px;
+    background: #191815; border: 1px solid #ffffff38; border-radius: 7px; box-shadow: 0 16px 39px #0d090575;
+  }
+  .enhanced nav a {padding: 15px 0; font-size: 16px}
+  .enhanced nav a + a {border-top: 1px solid #ffffff30}
+  .enhanced .menu-button {display: grid; place-items: center; width: 42px; height: 44px; margin-right: -9px}
+  .menu-button .ico {width: 24px; height: 24px}
+  .menu-button[aria-expanded=true] .menu,.menu-button[aria-expanded=false] .close {display: none}
+  .tools {gap: 16px}
+  .steps {grid-template-columns: 1fr; margin-block: 33px; gap: 26px}
+  .steps li {position: relative; padding: 22px 0 0 50px}
+  .index {position: absolute; top: 26px; left: 0}
+  .steps h3 {margin-top: 0}
+  .steps p {margin-top: 5px}
+  .questions,.story .split {grid-template-columns: 1fr; gap: 32px}
+  .questions .text-link {margin-top: 21px}
+  .get {gap: 29px}
+  .foot {flex-wrap: wrap; gap: 24px}
+  .foot p {order: 3; flex-basis: 100%}
+}
+@media (max-width: 710px) {
+  :root {--wrap: 88%}
+  .hero {min-height: 0; padding: clamp(264px,78vw,474px) 0 46px}
+  .intro {padding-top: 0}
+  .photo {bottom: auto; height: clamp(418px,118vw,716px)}
+  .photo img {width: 100%; object-position: 50% 32%}
+  .photo::after {
+    background: linear-gradient(180deg,#0b0907ed,#0b090768 14%,transparent 29%, transparent 46%,#14131060 56%,#141310cf 73%,#141310 95%);
+  }
+  .eyebrow {font-size: 11px; gap: 11px}
+  .slashes {height: 12px; width: 23px}
+  h1 {font-size: 19.5vw; margin-block: 17px 18px; text-shadow: 0 4px 10px #0005}
+  .lead {font-size: clamp(22px,5.9vw,30px)}
+  .sub {max-width: 32em; font-size: 16px; margin-top: 10px}
+  .actions {margin-top: 23px; gap: 22px}
+  .button {min-height: 53px; padding: 12px 20px}
+  .facts {margin-top: 17px; gap: 8px}
+  .bottom {display: none}
+  .controls,.questions,.story,.install {padding-block: 56px}
+  h2 {margin-top: 14px; font-size: 47px}
+  :lang(zh) h2 {font-size: clamp(29px,7.5vw,39px)}
+  .bindings {margin: 25px 0 23px}
+  .bindings div {padding-left: 80px}
+  dt {font-size: 19px}
+  dd {font-size: 15px}
+  .demo {padding: 16px 20px 21px}
+  .demo-heading {font-size: 11px}
+  .grid {min-height: clamp(157px,42vw,249px)}
+  #frames {width: 87%; max-width: 385px}
+  .setting {font-size: 14px; grid-template-columns: 65px minmax(0,1fr) 62px}
+  .setting output {font-size: 13px}
+  .requirements {font-size: 16px}
+  .get {gap: 20px}
+  .get .button {flex-basis: 100%}
+  .get .text-link {font-size: 14px}
+  summary {font-size: 17px; padding-block: 18px}
+  details p {padding: 0 5px 20px 0; font-size: 15px}
+  .words {font-size: 17px}
+  .foot {gap: 20px; padding-block: 32px}
+}
+@media (max-width: 540px) {
+  .nav {height: 67px; gap: 10px}
+  .wordmark {font-size: 20px}
+  .glass {width: 40px}
+  .tools {gap: 13px}
+  .tools a {font-size: 13px; gap: 5px}
+  .nav .github {border: 0; background: transparent; padding-inline: 3px}
+  .github .git {height: 22px; width: 22px}
+  .github .out,.github span {display: none}
+  .nav .locale {min-height: 44px}
+}
+@media (max-width: 400px) {
+  :root {--wrap: 89%}
+  .actions {gap: 16px}
+  .button {padding-inline: 14px}
+  .button,a.guide {font-size: 14px; gap: 6px}
+  .facts {font-size: 11px; gap: 6px}
+  .facts .windows {width: 13px; height: 13px}
+  .bindings div {padding-left: 72px}
+  kbd {font-size: 14px; min-width: 59px}
+  .wordmark {gap: 6px; font-size: 19px}
+  .tools {gap: 10px}
+  .demo {padding: 13px 15px 19px}
+  .setting {grid-template-columns: 59px minmax(0,1fr) 59px}
+}
+@media (max-width: 355px) {
+  .nav {gap: 4px}
+  .tools {gap: 6px}
+  .glass {width: 34px}
+  .locale .language {display: none}
+  .facts {font-size: 10.5px; gap: 5px}
+  .actions {gap: 12px}
+  .button,a.guide {font-size: 13px}
+  .button {padding-inline: 12px}
+  .text-link {font-size: 15px}
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {scroll-behavior: auto}
+  * {transition: none !important}
+}

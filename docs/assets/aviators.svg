@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 275" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="33" x2="0" y2="235" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#202537"/><stop offset=".35" stop-color="#403948"/>
+      <stop offset=".65" stop-color="#995a4e"/><stop offset=".82" stop-color="#e89560"/>
+      <stop offset="1" stop-color="#502e34"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="72" y1="55" x2="511" y2="239" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6c4522"/><stop offset=".16" stop-color="#ffdf92"/><stop offset=".29" stop-color="#ae6e2b"/>
+      <stop offset=".51" stop-color="#ffe4ac"/><stop offset=".67" stop-color="#8d562b"/><stop offset=".85" stop-color="#ffe5a1"/><stop offset="1" stop-color="#a15a29"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="20" x2="0" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffbdf" stop-opacity=".28"/><stop offset="1" stop-color="#ffe9ce" stop-opacity="0"/>
+    </linearGradient>
+    <path id="pair" fill-rule="evenodd" d="M70 107C77 51 134 32 200 36C266 39 304 55 300 99C296 148 245 225 174 234C114 242 59 194 70 107ZM570 107C563 51 506 32 440 36C374 39 336 55 340 99C344 148 395 225 466 234C526 242 581 194 570 107Z"/>
+    <clipPath id="crop"><use href="#pair"/></clipPath>
+    <path id="palm" d="M0 0Q1 37 14 104L6 104Q-2 50-2 1Q-23 13-26 39Q-35 15-12 3Q-36 8-48 27Q-44 2-13-3Q-40-9-57-3Q-47-18-14-10Q-26-23-43-24Q-27-33-4-8Q-16-34-13-44Q0-40 1-10Q13-40 28-37Q9-21 8-8Q31-27 50-15Q28-16 13-4Q49-9 53 16Q29 0 11 3Q36 20 25 38Q20 14 4 4Z"/>
+    <g id="arm">
+      <path d="M59 87Q78 77 166 80L390 102Q432 105 462 154" stroke="#30231d" stroke-width="9"/>
+      <path d="M64 84Q77 74 166 78L393 100" stroke="url(#brass)" stroke-width="4"/>
+      <path d="M382 101Q427 96 469 163" stroke="#36251e" stroke-width="16" stroke-linecap="round"/>
+    </g>
+    <g id="hinge">
+      <rect x="55" y="79" width="28" height="13" rx="4" fill="url(#brass)" stroke="#30231d" stroke-width="3"/>
+      <path d="M62 82h15" stroke="#ffebb5" stroke-width="3"/>
+      <circle cx="64" cy="86" r="2.1" fill="#47301d"/>
+    </g>
+  </defs>
+  <use href="#arm"/><use href="#arm" transform="translate(640) scale(-1 1)"/>
+  <path d="M192 36Q320 9 448 36M294 105Q320 62 346 105" stroke="#38291c" stroke-width="12"/>
+  <path d="M192 35Q320 8 448 35M294 104Q320 61 346 104" stroke="url(#brass)" stroke-width="7"/>
+  <path d="M192 32Q320 5 448 32M294 101Q320 58 346 101" stroke="#ffefc7" stroke-width="1.8"/>
+  <path d="M290 130l-1 19M350 130l1 19" stroke="#734226" stroke-width="7"/>
+  <path d="M298 133l-11 27M342 133l11 27" stroke="#654530" stroke-width="17" stroke-linecap="round" opacity=".7"/>
+  <use href="#pair" fill="url(#sky)"/>
+  <g clip-path="url(#crop)">
+    <circle cx="464" cy="186" r="29" fill="#ffca83"/>
+    <path d="M64 160L173 149L97 162L202 157L67 172ZM209 179l36-7 41 1-60 5ZM405 148l66-11 34 3-65 6 128-2-152 9ZM38 191l270-6v2L64 196ZM347 183l201-4-113 7z" fill="#ffb787" opacity=".35"/>
+    <path d="M32 201Q181 182 312 201L415 205L553 194L620 200V269H40Z" fill="#332936"/>
+    <path d="M36 204L104 189L104 177L124 177L124 163L150 163L150 189L164 189L164 156L174 156L174 171L184 171L184 189L213 189L232 203L282 204L309 259H36ZM331 210L389 197L432 196L432 210L484 205L532 197L592 184V258H345Z" fill="#201e2c"/>
+    <g fill="#1d1c28">
+      <use href="#palm" transform="translate(110 98) rotate(-8) scale(1.4)"/>
+      <use href="#palm" transform="translate(142 143) rotate(12) scale(.66)"/>
+      <use href="#palm" transform="translate(226 155) rotate(2) scale(.82)"/>
+      <use href="#palm" transform="translate(381 144) rotate(-18) scale(.85)"/>
+      <use href="#palm" transform="translate(409 133) rotate(10) scale(.95)"/>
+      <use href="#palm" transform="translate(532 88) rotate(18) scale(1.64)"/>
+    </g>
+    <path d="M32 214L220 23H279L43 263ZM123 232L315 41H329L136 233ZM298 201L469 26H539L336 238ZM390 210L574 31H586L404 210Z" fill="url(#light)"/>
+    <use href="#pair" stroke="#110e15" stroke-width="16" opacity=".48"/>
+    <path d="M87 97Q109 36 209 47M358 80Q387 34 486 49" stroke="#fff4df" stroke-opacity=".36" stroke-linecap="round" stroke-width="3"/>
+  </g>
+  <use href="#pair" stroke="#251a16" stroke-width="10"/>
+  <use href="#pair" stroke="url(#brass)" stroke-width="5.4"/>
+  <use href="#pair" transform="translate(0 -1.7)" stroke="#fff2b7" stroke-opacity=".66" stroke-width="1.5"/>
+  <use href="#hinge"/><use href="#hinge" transform="translate(640) scale(-1 1)"/>
+</svg>

@@ -1,9 +1,12 @@
-# Shades Up · 一键推眼镜
-**JokerXue 制作的 GTA VI 模组** · 仅限 Windows PC · 单人剧情 · [English](README.md)
+# Shades Up — 在 GTA 6 里让墨镜一直架在头上
 
-按一下**小键盘 5**，把眼镜推上额头。再按一下，放回鼻梁。杰森和露西娅各自记住自己的戴法，切换主角后，站在旁边的那位也会保持原来的位置。
+**JokerXue 制作** · 仅限 Windows PC · GTA VI 单人剧情 · [English](README.md)
 
-[安装与操作指南](docs/Guide.zh-CN.md) · [版本下载](https://github.com/bunniejin-joker/shades-up/releases) · [完整鸣谢](CREDITS.md)
+喜欢杰森和露西娅把墨镜推到额头上的样子？装好 Shades Up 后，在户外也能按一下**小键盘 5** 把墨镜推上去，再按一下放回鼻梁。两人各自记住自己的戴法，切换主角后，站在旁边的那位也会保持原位。
+
+[**下载 Windows 版 Beta 1**](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.1) · [中文官网](https://bunniejin-joker.github.io/shades-up/zh/) · [安装与还原](docs/Guide.zh-CN.md) · [常见问题](#常见问题) · [完整鸣谢](CREDITS.md)
+
+> **安装前请确认**　这是免费、非官方的单人剧情模组，适用于 Windows x64 上的 **Vodka**、**1.0.2.1** 游戏数据和 **Kerosene v0.11.1-alpha** 的 larp 包。安装时会替换 Kerosene 插件。PS5、Xbox 主机和线上模式均不支持。
 
 <p align="center">
   <img src="docs/jason-shades-up.png" width="460" alt="杰森身穿米白色细条纹西装，飞行员墨镜架在向后梳起的头发上">
@@ -13,15 +16,35 @@
 
 ## 快速上手
 
-1. 在 **Vodka** 上安装 [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha) 的 **larp** 包。确认 F4 能打开菜单，然后退出游戏。
-2. 完整解压带 **Windows-PC** 的发布包。双击 `ShadesUp.exe`，选中原有的 `mods\Kerosene.asi`，点击「备份并安装」。还原时也用这个工具。
-3. 戴好眼镜、摘下帽子、关掉菜单，开启 Num Lock 后按**小键盘 5**。也可以打开 **F4 → 玩家 → 衣柜**，在底部切换位置，按发型微调高度、前移和倾角。
+1. 在 Vodka 上安装 [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha) 的 **larp** 包。按 **F4** 确认能打开菜单，然后退出游戏。
+2. 将 `Shades-Up-0.1.0-beta.1-Windows-PC.zip` 完整解压到游戏目录以外。双击 `ShadesUp.exe`，在 `vodka.exe` 所在目录选中 `mods\Kerosene.asi`，点「备份并安装 Shades Up」。日后想还原原版，退出游戏后再运行同一工具即可。
+3. 戴好眼镜，摘下帽子或面具，关掉菜单。开启 Num Lock，按一次**小键盘 5**，等抬手动作完成。
 
-**没有小键盘？** 在衣柜选「眼镜上下切换」按 Enter，或[自定义键盘、手柄快捷键](docs/Guide.zh-CN.md#快捷键)。
+安装器和插件均未签名。[下载页](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.1)附有 SHA-256 校验文件，也可以按[手动安装说明](docs/Guide.zh-CN.md#还原与手动安装)操作。
 
-**拍照模式** · 已装 [VISE](https://github.com/letilav0/VISE) 时，安装器会加一个小插件，让眼镜在游戏暂停拍照时保持原位。先等推镜动作完成，再进拍照模式。没有 VISE 也能正常推镜。
+## 常见问题
 
-这个非官方测试版替换 Kerosene 插件并保留原版菜单，适用于 Windows x64 上的 **1.0.2.1** 游戏数据。不支持主机或线上模式。[详细指南](docs/Guide.zh-CN.md)里有手动安装方法、使用限制和测试进度。
+### PS5 或 Xbox 能让杰森在户外一直把墨镜架在头上吗？
+
+Shades Up 只支持 Windows PC，无法给主机版添加快捷键。在兼容的电脑上，站在户外就能推镜，不用进屋等角色自己抬手。
+
+### 没有小键盘怎么办？手柄能用吗？
+
+打开 **F4 → 玩家 → 衣柜**，在底部选「眼镜上下切换」按 Enter。自定义快捷键时，先选「设置 → 按键绑定 → 添加绑定」，再到衣柜选中这一行并按 Enter。按一组空闲的键盘快捷键，或按住一个手柄键再按另一个。关菜单后即可使用。
+
+### 切到露西娅，杰森的眼镜会掉回鼻梁吗？
+
+给两人各设置一次。只要同伴在附近、戴着之前选的那副眼镜，就会保持自己的位置。换新眼镜后再切换一次。戴帽、游泳或剧情强制换装时，功能可能暂停。要交给游戏自动控制，在衣柜选「恢复游戏自动推拉眼镜」。
+
+### 眼镜埋进头发，或者悬空了，怎么调？
+
+把眼镜推上去，在衣柜底部的「当前发型档位」先选贴头或厚发，再调高度（−2 至 +4 毫米）、前移（−3 至 +8 毫米）和倾角（−12° 至 +12°）。数值按角色和发型分别保存，换镜框后也会沿用。少数组合仍可能穿模。
+
+### 进入游戏自带的拍照模式后还能保持吗？
+
+需要兼容的 [VISE](https://github.com/letilav0/VISE)。安装器检测到 `vise_core.dll` 时，会提示一并安装 `plugins\ShadesUpPhoto.asi`。重新启动游戏，推镜后等角色放下手，再等约两秒进入拍照模式。没有 VISE 也能正常推镜。
+
+JokerXue 已在开发版实测杰森拍照时和退出后的抬镜效果。下载页的 Beta 包已通过离线模拟和安装还原测试，仍待单独实机复测。[查看测试范围与已知限制](docs/Guide.zh-CN.md#平台和测试范围)
 
 ## 我的实测电脑
 

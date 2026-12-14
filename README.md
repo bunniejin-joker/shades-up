@@ -1,9 +1,12 @@
-# Shades Up
-**A GTA VI mod by JokerXue** · Windows PC only · Story Mode · [简体中文](README.zh-CN.md)
+# Shades Up — Keep sunglasses on top of your head in GTA 6
 
-Tap **Num 5** to push your glasses onto your forehead. Tap again to lower them. Jason and Lucia remember their own positions, even when you switch characters and the other one is standing right beside you.
+**By JokerXue** · Windows PC only · GTA VI Story Mode · [简体中文](README.zh-CN.md)
 
-[Installation & controls](docs/Guide.md) · [Releases](https://github.com/bunniejin-joker/shades-up/releases) · [Credits](CREDITS.md)
+Want Jason or Lucia to keep their sunglasses up when they walk outside? With Shades Up, press **Num 5** to push the glasses onto your head. Press it again to bring them back down. Each character remembers their own choice, even when you switch and they’re standing next to each other.
+
+[**Download Beta 1 for Windows**](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.1) · [Website](https://bunniejin-joker.github.io/shades-up/) · [Install & restore](docs/Guide.md) · [FAQ](#faq) · [Credits](CREDITS.md)
+
+> **Before you install** — This free, unofficial mod is for **Vodka on Windows x64** with game data **1.0.2.1** and **Kerosene v0.11.1-alpha** (larp package). It replaces the Kerosene plugin. PS5, Xbox consoles and online play are unsupported.
 
 <p align="center">
   <img src="docs/jason-shades-up.png" width="460" alt="Jason in a cream pinstripe jacket with aviator sunglasses resting on his swept-back hair">
@@ -13,15 +16,35 @@ Tap **Num 5** to push your glasses onto your forehead. Tap again to lower them. 
 
 ## Quick start
 
-1. On **Vodka**, install the **larp** package from [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha). Check that F4 opens the menu, then close the game.
-2. Extract the complete **Windows-PC** release ZIP. Open `ShadesUp.exe`, select the original `mods\Kerosene.asi` and choose **Back up and install**. Use the same tool to restore the original.
-3. Wear glasses, take off your hat and close the menu. Press **Num 5** with Num Lock on, or go to **F4 → Player → Wardrobe**. At the bottom, you can adjust height, forward offset and tilt for each hairstyle.
+1. Install the **larp** ZIP from [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha) on Vodka. Check that **F4** opens Kerosene, then exit the game.
+2. Extract `Shades-Up-0.1.0-beta.1-Windows-PC.zip` outside the game folder. Open `ShadesUp.exe`, select `mods\Kerosene.asi` next to `vodka.exe` and choose **Back up and install Shades Up**. Close the game and use the same tool to restore the original later.
+3. Wear glasses, take off any hat or mask and close the menu. Turn Num Lock on and press **Num 5**. Give the gesture time to finish.
 
-**No numpad?** Press Enter on **Raise or lower glasses** in the wardrobe, or [assign a keyboard or controller shortcut](docs/Guide.md#shortcuts).
+The installer and plugins are unsigned. The [release page](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.1) includes a SHA-256 checksum. See the [manual installation guide](docs/Guide.md#restore-or-install-manually) if you prefer to copy the files yourself.
 
-**Photo Mode** · With [VISE](https://github.com/letilav0/VISE) installed, the tool also adds a small helper to keep your glasses in place while the game is paused for a photo. Let the gesture finish before opening Photo Mode. The regular toggle works without VISE.
+## FAQ
 
-This unofficial beta replaces the Kerosene plugin and keeps its original menu. It targets game data **1.0.2.1** on Windows x64. No console or online support. The [guide](docs/Guide.md) includes manual installation, known limits and test status.
+### Can I keep sunglasses up outdoors on PS5 or Xbox?
+
+Shades Up runs on Windows PC only. It cannot add a shortcut to a console. On a compatible PC setup, you can raise the glasses outdoors without waiting for an indoor animation.
+
+### How do I use Shades Up without a numpad?
+
+Open **F4 → Player → Wardrobe** and press Enter on **Raise or lower glasses**. To assign your own shortcut, first choose **Settings → Key Bindings → Add Binding**, then select that wardrobe action. Press an unused key combination or hold one controller button and press another. Close the menu to use it.
+
+### Will my glasses stay up when I switch between Jason and Lucia?
+
+Set each character’s position once. A nearby companion wearing their selected pair keeps that choice. After changing glasses, toggle the new pair. Hats, swimming and scripted outfits can temporarily pause the effect. Choose **Release glasses lock** in the wardrobe to return control to the game.
+
+### How can I stop the frames clipping into hair or floating above it?
+
+Raise the glasses, then scroll to the bottom of **Wardrobe**. Choose **Close** or **Full** under **Hairstyle fit**. Adjust height (−2 to +4 mm), forward offset (−3 to +8 mm) and tilt (−12° to +12°). Each fit is saved by character and hairstyle, so it carries over to other frames. Some combinations may still clip.
+
+### Do the glasses stay up in Photo Mode?
+
+The optional helper needs [VISE](https://github.com/letilav0/VISE). When setup detects `vise_core.dll`, it offers to add `plugins\ShadesUpPhoto.asi`. Restart the game and let the gesture finish, then wait about two seconds before entering the built-in Photo Mode. Regular controls work without VISE.
+
+JokerXue verified Jason’s raised glasses during and after Photo Mode in the development build. The downloadable beta passed offline and installer tests. In-game testing of that exact package is still pending. [Test scope and known limits](docs/Guide.md#compatibility-and-testing)
 
 ## My test PC
 

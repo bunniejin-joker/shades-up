@@ -5,6 +5,12 @@
 
 [安装与操作指南](docs/Guide.zh-CN.md) · [版本下载](https://github.com/bunniejin-joker/shades-up/releases) · [完整鸣谢](CREDITS.md)
 
+<p align="center">
+  <img src="docs/jason-shades-up.png" width="460" alt="杰森身穿米白色细条纹西装，飞行员墨镜架在向后梳起的头发上">
+  <br>
+  <em>实机截图由 JokerXue 拍摄，经 AI 增强</em>
+</p>
+
 ## 快速上手
 
 1. 在 **Vodka** 上安装 [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha) 的 **larp** 包。确认 F4 能打开菜单，然后退出游戏。

@@ -107,6 +107,61 @@ namespace ShadesUp {
                   Files.Digest(hook)==before && Files.Digest(original+".unrelated")==conflict,"round trip preserves other files");
             Check(Directory.GetFiles(mods,".shadesup-*").Length==0 &&
                   Directory.GetFiles(mods,"*.asi").Length==1,"no temporary plugin or second ASI");
+            string host = Directory.GetParent(mods).FullName;
+            string dir = Path.Combine(host,"plugins");
+            string photo = Path.Combine(dir,Files.PhotoName);
+            string receipt = Files.Receipt(target);
+            string extra = Path.Combine(Path.GetDirectoryName(payload),Files.PhotoName);
+            string core = Path.Combine(host,"vise_core.dll");
+            Check(!Directory.Exists(dir) && !File.Exists(receipt),"base install needs no VISE folder");
+            File.WriteAllText(core,"mock host marker");
+            Reject(target,payload,State.StockPhoto,State.Stock,"loader appeared after selection");
+            File.Move(extra,extra+".real");
+            Reject(target,payload,State.BadPackage,State.StockPhoto,"missing photo payload");
+            File.WriteAllText(extra,"other photo file");
+            Reject(target,payload,State.BadPackage,State.StockPhoto,"damaged photo payload");
+            File.Copy(extra+".real",extra,true);
+            File.WriteAllText(dir,"folder conflict");
+            Reject(target,payload,State.PhotoConflict,State.StockPhoto,"plugins path blocked by file");
+            File.Move(dir,dir+".unrelated");
+            Files.Apply(target,payload,State.StockPhoto);
+            Check(Files.Inspect(target,payload)==State.InstalledPhoto && Files.Digest(photo)==Release.PhotoHash &&
+                File.ReadAllText(receipt)==Release.PhotoHash && Files.Digest(target)==plugin,"install including photo helper");
+            var neighbor=Path.Combine(dir,"Other.asi");
+            File.WriteAllText(neighbor,"existing plugin");
+            var keep=Files.Digest(neighbor);
+            File.WriteAllText(receipt,"not a receipt");
+            Reject(target,payload,State.PhotoConflict,State.InstalledPhoto,"unknown receipt preserved");
+            File.WriteAllText(receipt,Release.PhotoHash);
+            File.WriteAllText(photo,"custom photo helper");
+            Reject(target,payload,State.PhotoConflict,State.InstalledPhoto,"customized helper preserved");
+            File.Copy(extra,photo,true);
+            using (var locked=File.Open(photo,FileMode.Open,FileAccess.Read,FileShare.Read)) {
+                bool stopped=false;
+                try { Files.Apply(target,payload,State.InstalledPhoto); } catch (IOException) { stopped=true; }
+                Check(stopped && Files.Digest(target)==plugin && Files.Inspect(target,payload)==State.InstalledPhoto,
+                    "locked helper restores receipt and leaves both files intact");
+            }
+            File.Move(core,core+".absent");
+            Files.Apply(target,payload+".absent",State.InstalledPhoto);
+            Check(!File.Exists(photo) && !File.Exists(receipt) && Files.Digest(target)==stock &&
+                Files.Digest(neighbor)==keep,"restore without loader or payload, preserve neighboring plugin");
+            File.Move(core+".absent",core);
+            File.Copy(extra,photo);
+            Reject(target,payload,State.PhotoConflict,State.StockPhoto,"never claim a manual installation");
+            File.Move(photo,photo+".manual");
+            Files.Apply(target,payload,State.StockPhoto);
+            File.Move(photo,photo+".absent");
+            Files.Apply(target,payload,State.InstalledPhoto);
+            Check(!File.Exists(receipt) && Files.Digest(target)==stock && Files.Digest(original)==stock &&
+                Files.Digest(config)==settings && Files.Digest(neighbor)==keep &&
+                Directory.GetFiles(mods,".shadesup-*").Length==0, "missing helper does not block safe restore");
+            File.Move(core,core+".absent");
+            Files.Apply(target,payload,State.Stock);
+            File.Move(photo+".manual",photo);
+            Files.Apply(target,payload,State.Installed);
+            Check(Files.Digest(photo)==Release.PhotoHash && Files.Digest(target)==stock &&
+                Files.Digest(config)==settings,"base restore leaves manually added helper intact");
             Console.WriteLine(passed + " installer checks passed");
         }
     }

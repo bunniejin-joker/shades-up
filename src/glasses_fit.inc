@@ -115,7 +115,7 @@ void edit(Edit axis){
     View v;
     if(actor<0||!hair||pending64>=0||!live.acquired||!live.confirmed||live.rig.start67||
        !high64[actor]||!prefs[actor].enabled)
-        return revert("先用 5 推到额头，等手放下再调","Raise with Num 5 and let the gesture finish.");
+        return revert("先把眼镜推到额头，等手放下再调","Raise your glasses and let the gesture finish.");
     if(!read(v,false)||actor!=v.lead||actor!=live.lead||v.p!=live.ped||v.model!=live.model||
        v.gear.scalp!=hair||!live.gear.same(v.gear)||!live.context.sameAs(v.context)||
        v.eyes[0].item!=live.item||!prefs[actor].selected(live.item))

@@ -7,7 +7,11 @@ ENGLISH
 2. Extract this whole ZIP outside the game directory. Open ShadesUp.exe.
 3. Select the existing mods\Kerosene.asi and confirm Back up and install.
 4. Wear glasses without a hat, close the menu and press Num 5 with Num Lock on.
-   No number pad? Open F4 → Player → Wardrobe and scroll to the bottom.
+   No numpad? Choose Raise or lower glasses in F4 → Player → Wardrobe.
+   For a shortcut, use Settings → Key Bindings → Add Binding, select that row,
+   press Enter and enter a free key combination such as Ctrl + top-row 5.
+   With VISE, setup also installs the Photo Mode helper. Let the gesture finish
+   before opening Photo Mode. Regular controls work without VISE.
 5. To undo, close the game, open this tool again and select the same file.
 
 仅限 Windows 64 位电脑 · GTA VI 单人剧情 · 不支持主机或线上
@@ -15,7 +19,11 @@ ENGLISH
 2. 将本压缩包完整解压到游戏目录以外。双击 ShadesUp.exe，可切换简体中文。
 3. 选中原有的 mods\Kerosene.asi，核对路径后点「备份并安装」。
 4. 戴眼镜、摘帽、关菜单。开启 Num Lock，按小键盘 5。
-   没有小键盘可进 F4 → 玩家 → 衣柜，拉到底部。
+   没有小键盘可进 F4 → 玩家 → 衣柜，在底部选择「眼镜上下切换」。
+   也可先选「设置 → 按键绑定 → 添加绑定」，再到衣柜选中这行并按 Enter，
+   输入空闲组合键，例如 Ctrl＋主键盘 5。关菜单后使用。
+   已装 VISE 时会同时安装拍照插件，等推镜动作完成再进拍照模式。
+   未装 VISE 也可以正常推镜。
 5. 要还原时退出游戏，重新打开同一工具，选同一个文件并确认还原。
 
 Original dependency / 原版修改器

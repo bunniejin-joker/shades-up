@@ -47,6 +47,7 @@ bool contains(const View& v,const Lens& x) {
     for(const Lens& y:v.eyes)if(equal(x,y))return true;
     return false;
 }
+bool photoHold76=false;
 bool loaded=false;
 double lastUser=-10;
 const char* tr(const char* zh,const char* en){return i18n::language()=="zh-CN"?zh:en;}
@@ -65,7 +66,7 @@ bool partnerIdentity75(const Ped& p,int actor){
         persistent75(1-actor)==controlled&&persistent75(actor)==p&&alive(p)&&
         bool(PED::IS_PED_MALE(p))==bool(actor)&&bool(PED::IS_PED_MALE(controlled))!=bool(actor);
 }
-bool read(View& v,bool manual,int partner=-1) {
+bool read(View& v,bool manual,int partner=-1,bool stillRecheck=false) {
     auto stop=[&](const char* code,const char* zh,const char* en,const char* why=""){
         if(manual){
             util::log("Shades Up: blocked=%s actor=%d outfit=%08X look=%d detail=%s",
@@ -74,6 +75,7 @@ bool read(View& v,bool manual,int partner=-1) {
         }
         return false;
     };
+    if(photoHold76&&!stillRecheck)return stop("photo","拍照中保持原位，请退出拍照后再调整","Exit photo mode before adjusting glasses.");
     if(jobs::busy())return stop("job","修改器还在处理操作，完成后再按 5","Wait for the current job to finish.",jobs::current());
     if(STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS())return stop("switch","正在切换主角","Switching protagonists.");
     if(CAM::IS_SCREEN_FADED_OUT())return stop("fade","正在过场或载入","Screen faded out.");
@@ -95,8 +97,8 @@ bool read(View& v,bool manual,int partner=-1) {
     v.model=game::modelOf(v.p);
     if(!v.model)return stop("no-model","主角模型尚未就绪","Player model not ready.");
     v.context={uint32_t(vh::invoke<int>(kGetOutfit,h)),lastLook(v.p)};
-    if(!CAM::IS_GAMEPLAY_CAM_RENDERING())return stop("camera","请先返回游戏镜头","Return to the gameplay camera.");
-    if(v.context.custom()&&!PLAYER::IS_PLAYER_PLAYING(game::player()))
+    if(!stillRecheck&&!CAM::IS_GAMEPLAY_CAM_RENDERING())return stop("camera","请先返回游戏镜头","Return to the gameplay camera.");
+    if(!stillRecheck&&v.context.custom()&&!PLAYER::IS_PLAYER_PLAYING(game::player()))
         return stop("script","当前主角暂时无法操作","Player control unavailable.");
     std::vector<metaped::Worn> list;
     std::string why;
@@ -141,6 +143,8 @@ struct Live64 {
     double since=0,report=0;
     unsigned long calls=0;
     bool acquired=false,confirmed=false;
+    shadePose::Pair63 verifiedAim{};
+    bool verifiedRaised=false;
     shadePose::Point origin68{};
     int applied68=-1;
     shadePose::Point shown{};
@@ -336,7 +340,10 @@ void primaryTick75(double now){
     // including an immediate toggle made during a hairstyle change.
     if(!up&&live.rig.raised&&hair65::display691({display.low,live.origin68}))
         display.high=live.origin68;
-    if(!shadePose::enable64(shadePose::aim64(display,up),live.rig)){
+    auto binding=live.rig;
+    binding.photoReady=!pending&&!live.rig.start67&&live.confirmed&&live.verifiedRaised==up&&
+        shadePose::at68(up?display.high:display.low,live.verifiedAim.high);
+    if(!shadePose::enable64(shadePose::aim64(display,up),binding)){
         if(live.rig.start67){drop64();pending64=-1;return;}
         if(pending){live.acquired=false;shadePose::release();}else drop64();
         next64=now+.32;return;
@@ -360,6 +367,7 @@ void primaryTick75(double now){
         if(ok){
             live.since=now;
             live.confirmed=true;
+            live.verifiedRaised=up;live.verifiedAim=shadePose::aim64(display,up);
             if(up&&v.gear.scalp)editor.show(i,v.gear.scalp,fit);
             if(pending){
                 pending64=-1;prefs[i]={live.item,true};high64[i]=up;store64();
@@ -375,6 +383,7 @@ void primaryTick75(double now){
         live.calls=totalCalls;
     }
 }
+#include "photo_hold.inc"
 void tick(double now){
     start64();
     if(now<next64&&now<companion75.next)return;
@@ -384,6 +393,7 @@ void tick(double now){
         if(live.acquired&&live.lead!=actor){drop64();pending64=-1;}
         next64=0;
     }
+    if(photoGate76.update(now,actor))return;
     primaryTick75(now);
     companion75.tick(now);
 }

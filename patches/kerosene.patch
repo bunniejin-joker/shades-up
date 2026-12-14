@@ -1,6 +1,6 @@
 --- a/src/bodyshape.cpp
 +++ b/src/bodyshape.cpp
-@@ -47,6 +47,10 @@
+@@ -47,6 +47,11 @@
  //     session and says so;
  //   - nothing is written while every slider is at its start; Unload Kerosene puts the character's own body back.
  #include "kerosene.h"
@@ -8,10 +8,11 @@
 +#include "reach67.h"
 +#include "lens_partner.h"
 +#include "lens_slots.h"
++#include "photo_clock.h"
  
  #include <atomic>
  #include <cstring>
-@@ -666,14 +670,32 @@
+@@ -666,14 +671,32 @@
      util::log("bodyshape: %s hook in place at %p (stub %p, %d threads held for the write)", s.what, reinterpret_cast<void*>(target), static_cast<void*>(s.h->stub), r);
      return "";
  }
@@ -48,13 +49,15 @@
      }
      if (!wait) return;
      for (HookSite& s : g_sites)
-@@ -1404,12 +1426,90 @@
+@@ -1404,12 +1427,106 @@
  
  // ---- the callbacks the stubs call --------------------------------------------------------------
  std::atomic<int> g_poseFault{0};  // 1: a fault inside the pose callback switched the pose features off
 +// Shades Up In the existing bodyshape pass, override only a verified pair's
 +// calibrated single local pose. No changes to meshes, face bones, inventory or scale.
 +#include "reach67_body.inc"
++photoClock::Reader stillClock;
++std::atomic<unsigned long> stillAttempts{0},stillPassed{0},stillApplied[2]{},stillIneligible{0};
 +struct LensPass {
 +    uintptr_t owner=0;
 +    int count=0,slots=0;
@@ -62,6 +65,7 @@
 +    shadePose::Pair63 pair{};
 +    shadePose::Rig64 rig{};
 +    Arm67 arm{};
++    photoClock::Id actor{};
 +};
 +LensPass lensPass[2];
 +SRWLOCK lensGuard=SRWLOCK_INIT;
@@ -99,7 +103,19 @@
 +    ReleaseSRWLockShared(&lensGuard);
 +    if(!afterJob)++countAll;
 +    const auto t=GetTickCount64();
-+    if(t>pass.until||generation!=lensEpoch[channel].load()){++countExpired;return;}
++    if(generation!=lensEpoch[channel].load()){++countExpired;return;}
++    const bool suspended=t>pass.until;
++    if(suspended){
++        // No script API, allocations, locks or new subjects on the pose job.
++        // Still require the original owner, rig, endpoint, generation and a
++        // fresh VISE observation of THIS entity in the SAME pause.
++        ++stillAttempts;
++        if(pass.rig.start67||!pass.rig.photoReady){++stillIneligible;++countExpired;return;}
++        if(!photoClock::permit(stillClock.get(),pass.actor,channel==1,pass.until,t)){
++            ++countExpired;return;
++        }
++        ++stillPassed;
++    }
 +    if(afterJob){
 +        if(t-lastPrimary[channel].load(std::memory_order_relaxed)<160)return;
 +        ++countSecond;
@@ -126,6 +142,7 @@
 +    }
 +    reinterpret_cast<UpdateFn>(g_base+kSkelUpdate)(skel);
 +    lensApplied[channel].fetch_add(1,std::memory_order_relaxed);
++    if(suspended)++stillApplied[channel];
 +}
 +
 +
@@ -139,7 +156,7 @@
      } __except (EXCEPTION_EXECUTE_HANDLER) {
          g_face.live.store(nullptr);
          g_bounce.live.store(nullptr);
-@@ -1429,6 +1529,8 @@
+@@ -1429,6 +1546,8 @@
  void poseJobCallback(uintptr_t job) {
      __try {
          hlPoseJob(job);
@@ -148,7 +165,7 @@
      } __except (EXCEPTION_EXECUTE_HANDLER) {
          g_hlOff.store(0);
          g_poseFault.store(1);
-@@ -1567,7 +1669,7 @@
+@@ -1567,7 +1686,7 @@
      const float own = sh.own > 0 ? sh.own : 1.f;
      const float onPed = sizeNow(ped);
      const float hipShare = sh.stand && onPed > 0 ? std::max(0.f, onPed / own - 1.f) : 0.f;
@@ -157,7 +174,7 @@
      if (!need) {
          if (g_face.live.load() || g_bounce.live.load() || g_fit.live.load() || g_hlOff.load() != 0) {
              g_face.live.store(nullptr);
-@@ -1596,7 +1698,8 @@
+@@ -1596,7 +1715,8 @@
          attach(H_POSE, &poseCallback);
          g_poseOk = true;
      }
@@ -167,7 +184,7 @@
          g_hipJobs = true;  // tried once
          std::string why = installHook(H_COPY);
          if (why.empty()) why = installHook(H_POSEJOB);
-@@ -1675,7 +1778,7 @@
+@@ -1675,7 +1795,7 @@
          util::toast("Body Shape: face, fit and bounce switched off after a fault (ViceHook.log)");
      }
      // Nothing set for either character and nothing of ours on the game: nothing to do (not even asking who is played).
@@ -176,7 +193,7 @@
          !g_fit.live.load() && g_hlOff.load() == 0)
          return;
      const int who = playedWho();
-@@ -1786,6 +1889,7 @@
+@@ -1786,6 +1906,7 @@
  }
  
  void shutdown(bool processExit) {
@@ -184,7 +201,7 @@
  #if defined(_WIN32) && defined(_MSC_VER)
      // DllMain: no game calls. The stubs stay (they're never freed); only our callbacks go, once no thread is inside
      // them. When the whole game is exiting its other threads are gone already: nothing to wait for.
-@@ -2012,4 +2116,169 @@
+@@ -2012,4 +2133,173 @@
      return g_root;
  }
  
@@ -265,6 +282,7 @@
 +    }
 +    if(g_poseOk)refreshGlassesCallbacks();
 +    const auto stamp67=GetTickCount64();
++    if(stillClock.connect(stamp67))util::log("Shades Up Photo clock attached (0.1.0-beta.1)");
 +    const bool active67=rig.start67&&stamp67>=rig.start67&&stamp67-rig.start67<reach67::duration;
 +    const auto arm=active67?bind67(sk,rig):Arm67{};
 +    AcquireSRWLockExclusive(&lensGuard);
@@ -276,7 +294,7 @@
 +    }
 +    if(lensPass[channel].owner!=sk.obj)lastPrimary[channel].store(0);
 +    ++lensEpoch[channel];
-+    lensPass[channel]={sk.obj,int(sk.count),sk.n,stamp67+(active67?165:350),p,rig,arm};
++    lensPass[channel]={sk.obj,int(sk.count),sk.n,stamp67+(active67?165:photoClock::interval),p,rig,arm,{subject.a,subject.b}};
 +    lensOn.fetch_or(lensSlots::bit(channel),std::memory_order_release);
 +    ReleaseSRWLockExclusive(&lensGuard);
 +    ++countPublish;
@@ -306,6 +324,9 @@
 +    using namespace bodyshape;
 +    auto* h=g_sites[H_POSE].h;
 +    const int mine=h&&registeredHere[H_POSE]&&h->cb==registeredHere[H_POSE];
++    util::log("Shades Up Photo frames source=%d attempts=%lu ineligible=%lu authorized=%lu applied=%lu/%lu",
++        int(stillClock.page.load()!=nullptr),stillAttempts.exchange(0),stillIneligible.exchange(0),stillPassed.exchange(0),
++        stillApplied[0].exchange(0),stillApplied[1].exchange(0));
 +    util::log("Shades Up frames: active=%d publish=%lu all=%lu owner=%lu after=%lu busy=%lu expired=%lu metadata=%lu",
 +        mine,countPublish.exchange(0),countAll.exchange(0),countOwner.exchange(0),
 +        countSecond.exchange(0),countBusy.exchange(0),countExpired.exchange(0),countMismatch.exchange(0));

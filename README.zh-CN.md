@@ -17,6 +17,10 @@
 2. 完整解压带 **Windows-PC** 的发布包。双击 `ShadesUp.exe`，选中原有的 `mods\Kerosene.asi`，点击「备份并安装」。还原时也用这个工具。
 3. 戴好眼镜、摘下帽子、关掉菜单，开启 Num Lock 后按**小键盘 5**。也可以打开 **F4 → 玩家 → 衣柜**，在底部切换位置，按发型微调高度、前移和倾角。
 
+**没有小键盘？** 在衣柜选「眼镜上下切换」按 Enter，或[自定义键盘、手柄快捷键](docs/Guide.zh-CN.md#快捷键)。
+
+**拍照模式** · 已装 [VISE](https://github.com/letilav0/VISE) 时，安装器会加一个小插件，让眼镜在游戏暂停拍照时保持原位。先等推镜动作完成，再进拍照模式。没有 VISE 也能正常推镜。
+
 这个非官方测试版替换 Kerosene 插件并保留原版菜单，适用于 Windows x64 上的 **1.0.2.1** 游戏数据。不支持主机或线上模式。[详细指南](docs/Guide.zh-CN.md)里有手动安装方法、使用限制和测试进度。
 
 ## 我的实测电脑
@@ -34,7 +38,7 @@
 | 显示器 | [三星 Odyssey OLED G8 G80SD](https://www.samsung.com/us/monitors/gaming/odyssey-oled-g8-g80sd-32-inch-240hz-oled-uhd-ls32dg800snxza/) · 32 英寸 · 3840 × 2160 · 最高 240 Hz |
 | 手柄 | 索尼 DualSense，USB 有线连接 |
 | 操作系统 | Windows 11 企业版 26H2 x64 · 26300.9974 |
-| 开发环境 | 自定义版 Vodka 0.7.0 · Kerosene 0.11.1-alpha · ViceHook 0.3.4 |
+| 开发环境 | 自定义版 Vodka 0.7.0 · Kerosene 0.11.1-alpha · ViceHook 0.3.4 · VISE Runner 0.5.0 |
 | 游戏设置 | 4K HDR10 · DLSS 超高质量（2960 × 1664 → 3840 × 2160）· DLSS 2 倍帧生成 · 帧率选项设为 60 FPS |
 
 ## 为什么会做这个 Mod

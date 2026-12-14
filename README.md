@@ -17,6 +17,10 @@ Tap **Num 5** to push your glasses onto your forehead. Tap again to lower them. 
 2. Extract the complete **Windows-PC** release ZIP. Open `ShadesUp.exe`, select the original `mods\Kerosene.asi` and choose **Back up and install**. Use the same tool to restore the original.
 3. Wear glasses, take off your hat and close the menu. Press **Num 5** with Num Lock on, or go to **F4 → Player → Wardrobe**. At the bottom, you can adjust height, forward offset and tilt for each hairstyle.
 
+**No numpad?** Press Enter on **Raise or lower glasses** in the wardrobe, or [assign a keyboard or controller shortcut](docs/Guide.md#shortcuts).
+
+**Photo Mode** · With [VISE](https://github.com/letilav0/VISE) installed, the tool also adds a small helper to keep your glasses in place while the game is paused for a photo. Let the gesture finish before opening Photo Mode. The regular toggle works without VISE.
+
 This unofficial beta replaces the Kerosene plugin and keeps its original menu. It targets game data **1.0.2.1** on Windows x64. No console or online support. The [guide](docs/Guide.md) includes manual installation, known limits and test status.
 
 ## My test PC
@@ -34,7 +38,7 @@ This is the setup I used while developing the mod. Minimum hardware requirements
 | Display | [Samsung Odyssey OLED G8 G80SD](https://www.samsung.com/us/monitors/gaming/odyssey-oled-g8-g80sd-32-inch-240hz-oled-uhd-ls32dg800snxza/) · 32″ · 3840 × 2160 · up to 240 Hz |
 | Controller | Sony DualSense over USB |
 | OS | Windows 11 Enterprise 26H2 x64 · build 26300.9974 |
-| Development setup | Customized Vodka 0.7.0 · Kerosene 0.11.1-alpha · ViceHook 0.3.4 |
+| Development setup | Customized Vodka 0.7.0 · Kerosene 0.11.1-alpha · ViceHook 0.3.4 · VISE Runner 0.5.0 |
 | In-game settings | 4K HDR10 · DLSS Ultra Quality (2960 × 1664 → 3840 × 2160) · 2× DLSS Frame Generation · 60 FPS setting |
 
 ## Why I made it

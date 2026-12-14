@@ -20,7 +20,13 @@ if not exist build mkdir build
 lib /nologo /machine:x64 /def:sdk\vicehook\ViceHook.def /out:build\ViceHook.lib || exit /b 1
 cl /nologo /MP5 /std:c++17 /O2 /EHsc /MT /LD /utf-8 /W3 /Brepro /experimental:deterministic "/pathmap:%CD%=S:\source" /D_CRT_SECURE_NO_WARNINGS /Isdk\vicehook\inc /Isrc /Fobuild\ src\*.cpp /link /Brepro /LIBPATH:build ViceHook.lib user32.lib gdi32.lib /OUT:build\Kerosene.asi
 if errorlevel 1 exit /b 1
-cd ..
+cl /nologo /std:c++17 /O2 /EHsc /MT /LD /utf-8 /W4 /Brepro /experimental:deterministic "/pathmap:%CD%=S:\source" /Fobuild\bridge.obj bridge\photo.cpp /link /Brepro /OUT:build\ShadesUpPhoto.asi
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /O2 /EHsc /MT /utf-8 /W4 /wd4191 /Fobuild\clock-test.obj /Fe:build\clock-test.exe bridge\tests.cpp
+if errorlevel 1 exit /b 1
+cd build
+clock-test.exe || exit /b 1
+cd ..\..
 for %%t in (menu-test reach-test) do (
   cl /nologo /std:c++17 /EHsc /O2 /W4 /utf-8 /MT %%t.cpp /Fo:%%t.obj /Fe:%%t.exe
   if errorlevel 1 exit /b 1

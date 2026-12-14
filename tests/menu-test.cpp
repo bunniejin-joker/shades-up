@@ -24,6 +24,7 @@ struct World {
     uint64_t model=0xFBF1DAE41545B75Dull;
     uint32_t scalp=0x1037C777,glass=0x30860462,outfit=0,aux=0;
     int lead=1,total=860;
+    bool frozen=false,stillStep=false,cut=false,cinema=false,faded=false;
     bool vehicle=false,phone=false,playing=true,hat=false,visible=true,frame=true,hands=true,configOK=true;
     bool deliver=true,enable=true,sdk=true,ambiguous=false,interfere=false;
     float left=460,right=410;
@@ -151,8 +152,14 @@ namespace PERSCHAR {
 int VI_GET_PERSISTENT_CHARACTER(int id){return id;}
 Ped _GET_PERSCHAR_PED_INDEX(int a){return mock::dual&&a!=mock::w.lead?mock::other.actor:mock::w.actor;}
 }
+namespace MISC {
+int GET_GAME_TIMER(){return mock::w.frozen?71000:int(mock::w.time*1000.);}
+float GET_FRAME_TIME(){return mock::w.stillStep?0.f:.016f;}
+}
+namespace AUDIO {bool _0x5729033625EDA6F2(){return mock::w.cut;}}
 namespace CAM {
-bool IS_SCREEN_FADED_OUT(){return false;}
+bool IS_SCREEN_FADED_OUT(){return mock::w.faded;}
+bool IS_CINEMATIC_CAM_RENDERING(){return mock::w.cinema;}
 bool IS_GAMEPLAY_CAM_RENDERING(){return mock::w.visible;}
 }
 namespace wearlook {bool active(){return false;}bool anyOn(){return false;}}
@@ -488,6 +495,7 @@ static const CaseHair69 styles[]={
 
 using namespace shadePose;
 void resetPlugin(){
+    photoGate76={};photoHold76=false;
     companion75={};mock::otherOn=false;
     loaded=false;pending64=want64=-1;live={};settings={};editor={};
     prefs[0]=prefs[1]={};high64[0]=high64[1]=true;
@@ -526,7 +534,13 @@ void userTests(double hz){
     const auto braids=0x1037C777u,academy=0xB54C9127u;
     const std::string a="jason_1037C777",b="jason_B54C9127",c="lucia_1037C777";
     m.adjust(5,1.0f);CHECK(!w.saves);
-    raiseNow();verify(1,0,0);
+    // Enter and custom bindings target the same stable wardrobe action.
+    CHECK(m.items[0].name=="Shades Up - Toggle glasses" && m.items[0].fn);
+    play(Pos::nose,.4);
+    m.items[0].fn();CHECK(pending64==w.lead);
+    play(Pos::high,2.3);
+    CHECK(live.acquired&&live.confirmed&&pending64==-1&&high64[w.lead]);
+    verify(1,0,0);
     auto low=live.pair.low;
     m.adjust(5,.5f);play(Pos::high,.5);verify(1,.5f,0);
     CHECK(millimetres(live.pair.low,low)<.0001f);
@@ -793,6 +807,112 @@ void pair75(double hz){
     allOff64();play(Pos::high,1);CHECK(!mock::otherOn&&!prefs[0].enabled&&!prefs[1].enabled);
     mock::dual=false;
 }
+void photo76(double hz){
+    using mock::other;
+    auto start=[&](int scenario){
+        init(scenario,hz);
+        mock::dual=true;other=mock::World{};other.actor=23;other.lead=0;
+        other.model=0x6B13B6B43F959856ull;other.scalp=0xCAD7DF59;other.glass=0x7C0F552B;
+        other.follow=true;other.pair=baseFor(4);other.pos=Pos::nose;
+        w.outfit=0xB54C9127u;w.pair=reference64();
+        util::disk[file64()]={{"lucia","7C0F552B"},{"lucia_on","1"},{"lucia_raised","1"},
+                              {"jason","30860462"},{"jason_on","1"},{"jason_raised","1"}};
+        play(Pos::high,1.8);
+        CHECK(live.confirmed&&companion75.slot.confirmed&&mock::otherOn);
+    };
+    auto freeze=[](){w.visible=false;w.playing=false;w.frozen=true;w.stillStep=false;};
+    auto resume=[](){w.visible=true;w.playing=true;w.frozen=false;w.stillStep=false;};
+    auto stillBoth=[](){
+        CHECK(photoHold76&&photoGate76.mask==3&&pending64<0&&live.confirmed&&companion75.slot.confirmed);
+        CHECK(!live.rig.start67&&!companion75.slot.rig.start67&&mock::otherOn);
+    };
+    start(760);
+    ui::Menu m;rows(m);m.adjust(5,1.5f);play(Pos::high,1.2);
+    const auto ja=w.delivered,lu=other.delivered;
+    const auto saved=util::disk;
+    const auto saves=w.saves;
+    // Photo camera changes, controls go away, both frames reset.
+    freeze();w.delivered=w.pair.low;other.delivered=other.pair.low;
+    other.pos=Pos::nose;play(Pos::nose,.55);stillBoth();
+    CHECK(at68(w.delivered,ja)&&at68(other.delivered,lu));
+    key();play(Pos::nose,.75);stillBoth();
+    CHECK(util::disk==saved&&saves==w.saves);
+    // The renderer can hold a still for far longer than the normal watchdog.
+    w.deliver=other.deliver=false;play(Pos::nose,35);stillBoth();
+    w.deliver=other.deliver=true;w.delivered=w.pair.low;
+    other.delivered=other.pair.low;play(Pos::nose,.3);stillBoth();
+    CHECK(at68(w.delivered,ja)&&at68(other.delivered,lu));
+    resume();play(Pos::high,1);verify(1,1.5f,0);CHECK(!photoHold76&&util::disk==saved);
+    // Normal commands still work. A lowered choice must remain lowered in the photo.
+    key();play(Pos::nose,2.3);CHECK(!high64[1]&&high64[0]);
+    const auto before=util::disk;const auto low=w.delivered;
+    freeze();w.stillStep=true;w.frozen=false;w.delivered=ja;play(Pos::high,.9);stillBoth();
+    CHECK(at68(w.delivered,low)&&at68(other.delivered,lu)&&before==util::disk);
+    resume();play(Pos::nose,1);CHECK(!photoHold76&&live.confirmed);
+    // Resume after a complete script stall with a matching clock sample.
+    w.frozen=true;w.visible=true;w.playing=true;w.deliver=other.deliver=false;
+    w.time+=120;play(Pos::nose,1.3);stillBoth();
+    resume();w.deliver=other.deliver=true;play(Pos::nose,1);CHECK(!photoHold76&&live.confirmed);
+    // A normal moving script camera never gets the photo exception.
+    w.visible=false;play(Pos::nose,.7);
+    CHECK(!photoHold76&&!live.acquired&&!mock::otherOn&&util::disk==before);
+    start(761);freeze();w.cut=true;play(Pos::high,.5);
+    CHECK(!live.acquired&&!mock::otherOn&&!photoHold76);
+    start(762);freeze();w.cinema=true;play(Pos::high,.5);
+    CHECK(!live.acquired&&!mock::otherOn&&!photoHold76);
+    start(763);freeze();play(Pos::high,.4);stillBoth();w.faded=true;play(Pos::nose,.4);
+    CHECK(!live.acquired&&!mock::otherOn);
+    start(764);freeze();play(Pos::high,.4);mock::switching=true;play(Pos::nose,.4);
+    CHECK(!live.acquired&&!mock::otherOn);
+    // Mismatches must only release the affected actor. No re-binding while paused.
+    for(int n=0;n<9;++n){
+        start(770+n);freeze();play(Pos::high,.5);stillBoth();
+        const auto file=util::disk;
+        switch(n){
+            case 0:w.hat=true;break;
+            case 1:w.glass++;break;
+            case 2:w.scalp++;break;
+            case 3:w.model++;break;
+            case 4:w.look++;break;
+            case 5:w.ambiguous=true;break;
+            case 6:w.outfit++;break;
+            case 7:w.actor++;break;
+            case 8:w.enable=false;break;
+        }
+        play(Pos::high,.5);CHECK(!live.acquired&&mock::otherOn&&util::disk==file);
+        w.hat=false;w.enable=true;play(Pos::high,.6);CHECK(!live.acquired);
+    }
+    start(780);freeze();play(Pos::high,.6);stillBoth();
+    other.hat=true;play(Pos::high,.7);CHECK(live.acquired&&!mock::otherOn);
+    other.hat=false;play(Pos::high,.8);CHECK(!mock::otherOn);
+    resume();play(Pos::high,2);CHECK(mock::otherOn&&companion75.slot.confirmed);
+    const double t=w.time;std::swap(w,other);w.time=t;
+    w.hasDelivered=other.hasDelivered=false;play(Pos::high,2);
+    CHECK(live.lead==0&&live.confirmed&&companion75.slot.confirmed);
+    freeze();play(Pos::high,2);stillBoth();
+    allOff64();play(Pos::high,.4);CHECK(!live.acquired&&!mock::otherOn&&!prefs[0].enabled&&!prefs[1].enabled);
+    start(781);key();CHECK(pending64>=0);
+    freeze();play(Pos::high,.7);CHECK(!live.acquired&&!live.rig.start67&&pending64<0&&high64[1]);
+    start(782);freeze();w.sdk=false;play(Pos::high,.4);CHECK(!live.acquired&&!mock::otherOn);
+    // Loss of control can precede the camera transition by one sample.
+    start(783);w.frozen=true;w.playing=false;play(Pos::high,.55);stillBoth();
+    w.visible=false;play(Pos::high,.55);stillBoth();
+    // When all script updates stop and the game clock advances on resume,
+    // the first callback may be missing. Keep verification separate from writes.
+    resume();play(Pos::high,2.5);
+    const auto original=util::disk;
+    w.deliver=other.deliver=false;w.time+=120;play(Pos::high,.16);
+    CHECK(!photoHold76&&live.confirmed&&companion75.slot.confirmed);
+    w.deliver=other.deliver=true;play(Pos::high,1.35);
+    CHECK(live.confirmed&&companion75.slot.confirmed&&util::disk==original);
+    // One confirmed actor alone is enough. Never create an absent partner.
+    start(784);mock::dual=false;play(Pos::high,.55);
+    CHECK(!mock::otherOn&&live.confirmed);
+    freeze();play(Pos::high,10);CHECK(photoHold76&&photoGate76.mask==1&&!mock::otherOn);
+    resume();play(Pos::high,1.5);CHECK(!photoHold76&&live.confirmed);
+    mock::dual=false;
+}
+
 void allStyles(){
     int i=0;
     for(auto style:styles){
@@ -824,6 +944,8 @@ int main(){
     CHECK(lensSlots::owner(3,10,10,10)<0);
     for(double hz:{24.,30.,60.,120.,165.})harness::pair75(hz);
     puts("PASS 2 persistent leads, 5 rates, owner routing, both directions, independent positions, re-entry, wrong actor, missing pair, late callbacks, hat, hair change, reset, no partner gestures.");
+    for(double hz:{24.,30.,60.,120.,165.})harness::photo76(hz);
+    puts("PASS photo hold, both leads and directions, paused timer, zero timestep, silent frames, transitions and guard cases at 5 rates (simulated).");
     harness::angles();
     harness::extremes();
     harness::allStyles();

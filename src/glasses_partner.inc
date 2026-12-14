@@ -68,7 +68,10 @@ struct Companion75 {
                 i,whoNow,item,v.gear.scalp,grid,int(up),goal.p[0]*1000.,goal.p[1]*1000.,goal.p[2]*1000.);
         }
         // Recheck the persistent identities immediately before handing off the static pose.
-        if(!partnerIdentity75(v.p,i)||!shadePose::enablePartner(v.p,shadePose::aim64(pair,up),slot.rig)){
+        auto binding=slot.rig;
+        binding.photoReady=slot.confirmed&&slot.verifiedRaised==up&&!slot.rig.start67&&
+            shadePose::at68(goal,slot.verifiedAim.high);
+        if(!partnerIdentity75(v.p,i)||!shadePose::enablePartner(v.p,shadePose::aim64(pair,up),binding)){
             pause(now,"rebind",i,item);next=now+.34;return;
         }
         if(now<slot.report)return;
@@ -86,7 +89,7 @@ struct Companion75 {
             reportAt=now+30;
         }
         slot.calls=total;writes=applied;
-        if(ok){slot.confirmed=true;slot.since=now;slot.report=now+3.5;}
+        if(ok){slot.verifiedRaised=up;slot.verifiedAim=shadePose::aim64(pair,up);slot.confirmed=true;slot.since=now;slot.report=now+3.5;}
         else if(!same||(!slot.confirmed&&now-slot.since>2.5)){
             release();next=now+.55;
         }else{

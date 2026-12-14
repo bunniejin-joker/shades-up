@@ -41,6 +41,10 @@ def stage(archive, out):
         if dest.exists():
             raise SystemExit('Unexpected file conflict in the upstream tree')
         shutil.copyfile(p, dest)
+    for rel in ('bridge/photo.cpp', 'bridge/tests.cpp', 'bridge/sdk/vise.h'):
+        dest = source / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, dest)
     for test in ('menu-test.cpp', 'reach-test.cpp'):
         shutil.copyfile(ROOT / 'tests' / test, out / test)
     shutil.copyfile(ROOT / 'tools' / 'compile.cmd', out / 'compile.cmd')
@@ -54,8 +58,9 @@ def main():
     out = args.out.resolve()
     stage(args.archive.resolve(), out)
     subprocess.run(['cmd.exe', '/d', '/c', 'compile.cmd'], cwd=out, check=True)
-    plugin = out / 'source' / 'build' / 'Kerosene.asi'
-    print('Built', plugin, hashlib.sha256(plugin.read_bytes()).hexdigest(), flush=True)
+    for name in ('Kerosene.asi', 'ShadesUpPhoto.asi'):
+        plugin = out / 'source' / 'build' / name
+        print('Built', plugin, hashlib.sha256(plugin.read_bytes()).hexdigest(), flush=True)
 
 
 if __name__ == '__main__':

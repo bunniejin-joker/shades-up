@@ -1,4 +1,4 @@
-// Shades Up for Windows PCs. This tool only replaces an identified Kerosene plugin.
+// Shades Up for Windows PCs. Verified Kerosene replacement with an optional VISE helper.
 // Copyright (c) 2026 JokerXue. MIT. See CREDITS.md for all contributors.
 using System;
 using System.IO;
@@ -6,13 +6,54 @@ using System.Security.Cryptography;
 using System.Diagnostics;
 
 namespace ShadesUp {
-    internal enum State { Stock, Installed, Unknown, Missing, WrongHook, BadBackup, NoBackup, BadPackage, Busy, Unsafe }
+    internal enum State { Stock, StockPhoto, Upgrade, UpgradePhoto, Installed, InstalledPhoto, PhotoConflict, Unknown, Missing, WrongHook, BadBackup, NoBackup, BadPackage, Busy, Unsafe }
 
     internal static class Files {
         internal const string StockHash = "82d0867d6cdcd1159420a314413d791ef3d80d7fd8646936187b7720dddf3c96";
         internal const string HookHash = "4fa021162840195c2d236ed8d4b51ef4c15ebc7535c9cc59bfa8d952b17e207d";
         internal const string BackupName = "Kerosene.asi.shadesup-original.bak";
         internal const string PluginName = "Kerosene.asi";
+
+        // Only the original private beta.1 package may be updated in place.
+        const string PreviousHash = "7ef87f7a31dc786acea058421b5dff2befa19eca7443345e3e2922ffd41099d7";
+        internal const string PhotoName = "ShadesUpPhoto.asi";
+        internal static string Receipt(string target) { return target + ".shadesup-photo.sha256"; }
+        internal static bool WithPhoto(State state) {
+            return state == State.StockPhoto || state == State.UpgradePhoto || state == State.InstalledPhoto;
+        }
+        internal static bool Upgrade(State state) {
+            return state == State.Upgrade || state == State.UpgradePhoto;
+        }
+        internal static bool Install(State state) {
+            return state == State.Stock || state == State.StockPhoto || Upgrade(state);
+        }
+        internal static bool Restore(State state) {
+            return state == State.Installed || state == State.InstalledPhoto;
+        }
+
+        static bool Present(string path) {
+            try { File.GetAttributes(path); return true; }
+            catch (FileNotFoundException) { return false; }
+            catch (DirectoryNotFoundException) { return false; }
+        }
+        static bool Matches(string path, string digest) {
+            return File.Exists(path) && !Link(path) && Digest(path) == digest;
+        }
+        static string PhotoPayload(string payload) {
+            return Path.Combine(Path.GetDirectoryName(payload), PhotoName);
+        }
+        static string Host(string target) {
+            return Directory.GetParent(Path.GetDirectoryName(target)).FullName;
+        }
+        static string Plugins(string target) { return Path.Combine(Host(target), "plugins"); }
+        static string Photo(string target) { return Path.Combine(Plugins(target), PhotoName); }
+        static bool UnsafeFolder(string path) {
+            return Present(path) && (!Directory.Exists(path) || Link(path));
+        }
+        static bool OwnReceipt(string path) {
+            return File.Exists(path) && !Link(path) && new FileInfo(path).Length == Release.PhotoHash.Length &&
+                File.ReadAllText(path) == Release.PhotoHash;
+        }
 
         internal static string Digest(string path) {
             using (SHA256 sha = SHA256.Create())
@@ -57,12 +98,22 @@ namespace ShadesUp {
             if (Running(mods)) return State.Busy;
             var backup = Backup(target);
             var hash = Digest(target);
-            if (hash != Release.PluginHash && hash != StockHash) return State.Unknown;
+            bool updating = hash == PreviousHash;
+            if (hash != Release.PluginHash && hash != StockHash && !updating) return State.Unknown;
+            if (Link(Host(target))) return State.Unsafe;
             if (Directory.Exists(backup) || (File.Exists(backup) && (Link(backup) || Digest(backup) != StockHash)))
                 return State.BadBackup;
-            // Restoration never depends on the new payload or an intact loader.
-            if (hash == Release.PluginHash)
-                return File.Exists(backup) ? State.Installed : State.NoBackup;
+            if (hash != StockHash && !File.Exists(backup)) return State.NoBackup;
+            // Restore without depending on the loader or the distribution files.
+            // A receipt distinguishes our helper from a manually installed one.
+            string receipt = Receipt(target);
+            if (hash == Release.PluginHash) {
+                if (!Present(receipt)) return State.Installed;
+                if (!OwnReceipt(receipt) || UnsafeFolder(Plugins(target))) return State.PhotoConflict;
+                if (Present(Photo(target)) && !Matches(Photo(target), Release.PhotoHash)) return State.PhotoConflict;
+                return State.InstalledPhoto;
+            }
+            if (Present(receipt)) return State.PhotoConflict;
             var hook = Path.Combine(mods, "ViceHook.dll");
             var data = Path.Combine(mods, "Kerosene");
             if (!Directory.Exists(data) || Link(data) || !File.Exists(Path.Combine(data, "banner.png")) ||
@@ -70,49 +121,79 @@ namespace ShadesUp {
             if (!File.Exists(hook) || Link(hook) || Digest(hook) != HookHash) return State.WrongHook;
             if (!File.Exists(payload) || Link(payload) || Digest(payload) != Release.PluginHash)
                 return State.BadPackage;
-            return State.Stock;
+            string core = Path.Combine(Host(target), "vise_core.dll");
+            if (!Present(core)) return updating ? State.Upgrade : State.Stock;
+            if (!File.Exists(core) || Link(core)) return State.Unsafe;
+            if (UnsafeFolder(Plugins(target)) || Present(Photo(target))) return State.PhotoConflict;
+            if (!Matches(PhotoPayload(payload), Release.PhotoHash)) return State.BadPackage;
+            return updating ? State.UpgradePhoto : State.StockPhoto;
         }
 
         internal static void Apply(string target, string payload, State expected) {
-            if (expected != State.Stock && expected != State.Installed)
-                throw new InvalidOperationException("No valid action.");
+            bool install = Install(expected), photo = WithPhoto(expected);
+            if (!install && !Restore(expected)) throw new InvalidOperationException("No valid action.");
             target = Path.GetFullPath(target);
-            var detected = Inspect(target, payload);
-            if (detected != expected) throw new InvalidOperationException("Selection changed. Please check the file again.");
-            bool install = expected == State.Stock;
+            if (Inspect(target, payload) != expected)
+                throw new InvalidOperationException("Selection changed. Please check the file again.");
             var original = Backup(target);
             var incoming = install ? payload : original;
             var wanted = install ? Release.PluginHash : StockHash;
-            var before = install ? StockHash : Release.PluginHash;
+            var before = Upgrade(expected) ? PreviousHash : install ? StockHash : Release.PluginHash;
             string temp = Path.Combine(Path.GetDirectoryName(target), ".shadesup-" + Guid.NewGuid().ToString("N"));
-            string previous = temp + ".previous";
-            string staged = temp + ".tmp";
-            bool created = false;
+            string previous = temp + ".previous", staged = temp + ".tmp";
+            string helper = Photo(target), receipt = Receipt(target);
+            string tempHelper = temp + ".photo", tempReceipt = temp + ".receipt";
+            bool switched = false, movedHelper = false, movedReceipt = false, done = false;
             try {
                 File.Copy(incoming, staged, false);
-                created = true;
                 if (Digest(staged) != wanted) throw new IOException("Staging check failed.");
-                if (install && !File.Exists(original)) {
-                    // CreateNew keeps an existing backup even if another copy of the installer is open.
-                    File.Copy(target, original, false);
+                if (install && photo) {
+                    File.Copy(PhotoPayload(payload), tempHelper, false);
+                    using (var stream = File.Open(tempReceipt, FileMode.CreateNew, FileAccess.Write))
+                    using (var writer = new StreamWriter(stream, System.Text.Encoding.ASCII)) writer.Write(Release.PhotoHash);
+                    if (!Matches(tempHelper, Release.PhotoHash) || !OwnReceipt(tempReceipt))
+                        throw new IOException("Photo staging check failed.");
                 }
-                if (Inspect(target, payload) != expected || !File.Exists(original) || Digest(original) != StockHash)
+                if (before == StockHash && !File.Exists(original)) File.Copy(target, original, false);
+                if (Inspect(target, payload) != expected || !Matches(original, StockHash))
                     throw new IOException("Files changed during setup.");
                 using (var check = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.None)) { }
-                File.Replace(staged, target, previous);
-                created = false;
-                bool verified = false;
-                try {
-                    verified = Digest(target) == wanted && Digest(previous) == before && Digest(original) == StockHash;
-                    if (!verified) throw new IOException("Verification failed.");
-                } finally {
-                    if (!verified && File.Exists(previous)) File.Replace(previous, target, null);
+                // Move without overwriting. Keep both originals until verification succeeds.
+                if (photo && install) {
+                    Directory.CreateDirectory(Plugins(target));
+                    if (UnsafeFolder(Plugins(target))) throw new IOException("Invalid plugins folder.");
+                    File.Move(tempHelper, helper);
+                    movedHelper = true;
+                    File.Move(tempReceipt, receipt);
+                    movedReceipt = true;
+                } else if (photo) {
+                    File.Move(receipt, tempReceipt);
+                    movedReceipt = true;
+                    if (!OwnReceipt(tempReceipt)) throw new IOException("Photo receipt changed.");
+                    if (Present(helper)) {
+                        File.Move(helper, tempHelper);
+                        movedHelper = true;
+                        if (!Matches(tempHelper, Release.PhotoHash)) throw new IOException("Photo helper changed.");
+                    }
                 }
-                File.Delete(previous);
+                File.Replace(staged, target, previous);
+                switched = true;
+                if (!Matches(target, wanted) || !Matches(previous, before) || !Matches(original, StockHash) ||
+                    (photo && install && (!Matches(helper, Release.PhotoHash) || !OwnReceipt(receipt))) ||
+                    (photo && !install && (Present(helper) || Present(receipt))))
+                    throw new IOException("Verification failed.");
+                done = true;
             } finally {
-                if (created && File.Exists(staged)) File.Delete(staged);
+                if (!done) {
+                    if (switched) File.Replace(previous, target, null);
+                    if (movedHelper) File.Move(install ? helper : tempHelper, install ? tempHelper : helper);
+                    if (movedReceipt) File.Move(install ? receipt : tempReceipt, install ? tempReceipt : receipt);
+                }
+                if (done) File.Delete(previous);
+                if (File.Exists(staged)) File.Delete(staged);
+                if (File.Exists(tempHelper)) File.Delete(tempHelper);
+                if (File.Exists(tempReceipt)) File.Delete(tempReceipt);
             }
         }
     }
 }
-

@@ -13,7 +13,7 @@ VERSION = '0.1.0-beta.1'
 NAME = 'Shades-Up-' + VERSION + '-Windows-PC'
 LARP_SHA = '8e30717aecf466633bc9ca058170e75a6cb30553d0585643ba00c863b0623d9c'
 NOTICES = ('Kerosene-LICENSE.txt', 'Kerosene-Credits.md', 'SDL3-LICENSE.txt',
-           'THIRD-PARTY.txt', 'ViceHook-LICENSE.txt', 'ViceHook-NOTICE.md')
+           'THIRD-PARTY.txt', 'ViceHook-LICENSE.txt', 'ViceHook-NOTICE.md', 'VISE.txt')
 DOCS = ('README.md', 'README.zh-CN.md', 'CREDITS.md', 'LICENSE', 'CHANGELOG.md',
         'START HERE.txt', 'SHA256SUMS.txt')
 
@@ -37,10 +37,14 @@ def compile_and_check(larp, plugin, stage):
         raise SystemExit('The installer tests require the original Kerosene-0.11.1-alpha-larp.zip.')
     if b'KEROSENE-VERSION:0.11.1-alpha+ShadesUp.' + VERSION.encode() + b':' not in plugin.read_bytes():
         raise SystemExit('Wrong plugin version. Run build.py first.')
+    photo = plugin.with_name('ShadesUpPhoto.asi')
+    if b'Shades Up Photo ' + VERSION.encode() + b' ready.' not in photo.read_bytes():
+        raise SystemExit('Wrong Photo Mode plugin. Run build.py first.')
     temp = Path(tempfile.mkdtemp(prefix='validation-', dir=stage))
     generated = temp / 'Release.cs'
     generated.write_text('namespace ShadesUp { static class Release { '
                          'internal const string Version = "' + VERSION + '"; '
+                         'internal const string PhotoHash = "' + digest(photo) + '"; '
                          'internal const string PluginHash = "' + digest(plugin) + '"; } }\n', encoding='ascii')
     cmd = [csc(), '/nologo', '/noconfig', '/deterministic+', '/optimize+', '/platform:x64',
            '/debug-', '/codepage:65001', '/warnaserror+', '/r:System.dll', '/r:System.Core.dll',
@@ -55,6 +59,7 @@ def compile_and_check(larp, plugin, stage):
     (fixture / 'payload').mkdir(parents=True)
     (fixture / '.test-only').touch()
     shutil.copyfile(plugin, fixture / 'payload/Kerosene.asi')
+    shutil.copyfile(photo, fixture / 'payload/ShadesUpPhoto.asi')
     with ZipFile(larp) as archive:
         for rel in ('mods/Kerosene.asi', 'mods/ViceHook.dll', 'mods/Kerosene/banner.png',
                     'mods/Kerosene/locations.txt'):
@@ -62,7 +67,7 @@ def compile_and_check(larp, plugin, stage):
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(archive.read(rel))
         for file in NOTICES:
-            if file != 'Kerosene-Credits.md' and archive.read('licenses/'+file) != (ROOT/'licenses'/file).read_bytes():
+            if file not in ('Kerosene-Credits.md', 'VISE.txt') and archive.read('licenses/'+file) != (ROOT/'licenses'/file).read_bytes():
                 raise SystemExit('Upstream notice has changed. Check ' + file)
     subprocess.run([tests], cwd=temp, check=True)
     print('Validation files', temp)
@@ -71,9 +76,10 @@ def compile_and_check(larp, plugin, stage):
 
 def bundle(exe, plugin, dest):
     items = {'ShadesUp.exe': exe.read_bytes(), 'payload/Kerosene.asi': plugin.read_bytes()}
+    items['payload/ShadesUpPhoto.asi'] = plugin.with_name('ShadesUpPhoto.asi').read_bytes()
     for path in DOCS[:-1]:
         items[path] = (ROOT / path).read_bytes().replace(b'\r\n', b'\n')
-    for path in ('docs/installer-en.png', 'docs/installer-zh.png', 'docs/Guide.md', 'docs/Guide.zh-CN.md'):
+    for path in ('docs/jason-shades-up.png', 'docs/installer-en.png', 'docs/installer-zh.png', 'docs/Guide.md', 'docs/Guide.zh-CN.md'):
         items[path] = (ROOT/path).read_bytes()
     for path in NOTICES:
         items['licenses/'+path] = (ROOT/'licenses'/path).read_bytes()

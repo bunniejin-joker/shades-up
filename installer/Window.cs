@@ -118,29 +118,46 @@ namespace ShadesUp {
                 try { mode = Files.Inspect(Selected, Payload); }
                 catch (Exception) { mode = State.Busy; }
             }
-            bool ok = mode == State.Stock || mode == State.Installed;
+            bool ok = mode.HasValue && (Files.Install(mode.Value) || Files.Restore(mode.Value));
             apply.Enabled = ok;
             apply.BackColor = ok ? Mint : Color.FromArgb(148, 165, 179);
             browse.BackColor = ok ? Color.FromArgb(57, 77, 97) : Mint;
             browse.ForeColor = ok ? ForeColor : Background;
-            apply.Text = mode==State.Installed ? T("Restore original Kerosene", "还原原版 Kerosene")
+            apply.Text = mode.HasValue && Files.Upgrade(mode.Value) ? T("Update Shades Up", "更新 Shades Up")
+                       : mode.HasValue && Files.Restore(mode.Value) ? T("Restore original Kerosene", "还原原版 Kerosene")
                                                : T("Back up and install Shades Up", "备份并安装 Shades Up");
             result.ForeColor = ok || !mode.HasValue ? Mint : Warning;
             result.Text = T("Check the selected installation", "请检查所选安装目录");
             switch(mode) {
                 case null:
-                    result.Text = T("Ready to check your installation", "等待选择原版插件");
-                    details.Text = T("Only Kerosene.asi will be replaced. Your settings and saves stay in place.\nRun this tool again to restore the original plugin.",
-                                     "仅替换 Kerosene.asi，保留你的设置和游戏存档。\n再次运行此工具并选择同一文件即可还原。");
+                    result.Text = T("Ready to check your installation", "等待选择插件");
+                    details.Text = T("With VISE, setup also adds the Photo Mode helper. Settings and saves stay\nin place. Run this tool again to restore the original plugin.",
+                                     "检测到 VISE 时会一并安装拍照模式插件。保留你的设置和存档。\n再次运行此工具并选择同一文件即可还原。");
                     break;
                 case State.Stock:
-                    result.Text = T("Original Kerosene and ViceHook verified", "已核对原版 Kerosene 和 ViceHook");
-                    details.Text = T("Your original will be kept in the same folder as\n","原版将保存在同一个目录，文件名为\n") + Files.BackupName;
+                case State.StockPhoto:
+                case State.Upgrade:
+                case State.UpgradePhoto:
+                    result.Text = Files.Upgrade(mode.Value)
+                        ? T("Earlier beta and original backup verified", "已核对旧版 Beta 和原版备份")
+                        : T("Original Kerosene and ViceHook verified", "已核对原版 Kerosene 和 ViceHook");
+                    details.Text = (Files.WithPhoto(mode.Value)
+                        ? T("VISE detected. Setup will add plugins\\ShadesUpPhoto.asi.\n", "检测到 VISE，会添加 plugins\\ShadesUpPhoto.asi。\n")
+                        : T("No VISE detected. Glasses controls only, without the Photo Mode fix.\n", "未检测到 VISE。可以推镜，暂不安装拍照修复。\n"))
+                        + T("Backup in mods / ", "mods 内的备份文件  ") + Files.BackupName;
                     break;
                 case State.Installed:
+                case State.InstalledPhoto:
                     result.Text = T("Shades Up is installed", "Shades Up 已安装");
-                    details.Text = T("Start the game, wear glasses and press Num 5 with the menu closed.\nThe original backup is ready if you want to undo the install.",
-                                     "启动游戏，戴上眼镜，关闭菜单后按小键盘 5。\n已确认备份可用，需要撤销时点下方还原。");
+                    details.Text = T("Wear glasses and use Num 5 or F4 → Player → Wardrobe.\n",
+                                     "戴好眼镜，使用小键盘 5 或 F4 → 玩家 → 衣柜里的「眼镜上下切换」。\n")
+                        + (mode == State.InstalledPhoto
+                            ? T("Restore also removes the verified Photo Mode helper.", "还原时也会移除本工具安装并校验过的拍照插件。")
+                            : T("The original backup is ready.", "已确认原版备份可用。"));
+                    break;
+                case State.PhotoConflict:
+                    details.Text = T("Check plugins\\ShadesUpPhoto.asi and the receipt in mods.\nSetup will not overwrite a conflict. See docs/Guide.md.",
+                                     "请检查 plugins\\ShadesUpPhoto.asi 和 mods 内的安装记录。\n存在冲突时不会覆盖文件，详情见 docs/Guide.zh-CN.md。");
                     break;
                 case State.Unknown:
                     details.Text = T("Another version or a custom build is installed. This tool leaves it alone.\nUse a separate, clean Kerosene 0.11.1-alpha installation.",
@@ -172,17 +189,21 @@ namespace ShadesUp {
         }
 
         void Confirm() {
-            if (mode != State.Stock && mode != State.Installed) return;
+            if (!mode.HasValue || !apply.Enabled) return;
             State expected = mode.Value;
-            string question = expected == State.Stock ? T("Back up and replace this file?", "备份并替换这个文件？")
-                                                      : T("Restore the original plugin here?", "将这里的插件还原成原版？");
+            string question = Files.Upgrade(expected) ? T("Update and keep your original backup?", "更新并沿用原版备份？")
+                : Files.Install(expected) ? T("Back up and replace this file?", "备份并替换这个文件？")
+                : T("Restore the original plugin here?", "将这里的插件还原成原版？");
+            if (Files.WithPhoto(expected)) question += Files.Install(expected)
+                ? T("\nAlso install plugins\\ShadesUpPhoto.asi.", "\n同时安装 plugins\\ShadesUpPhoto.asi。")
+                : T("\nAlso remove the verified Photo Mode helper if present.", "\n同时移除本工具安装的拍照插件（如存在）。");
             if (MessageBox.Show(this, question + "\n\n" + Selected, "Shades Up", MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             try {
                 Files.Apply(Selected, Payload, expected);
                 RefreshText();
-                MessageBox.Show(this, expected == State.Stock
-                    ? T("Installed and verified. Wear glasses and press Num 5 in the game.", "安装和校验完成。进入游戏后戴上眼镜，按小键盘 5。")
+                MessageBox.Show(this, Files.Install(expected)
+                    ? T("Installed and verified. Wear glasses and press Num 5.\nNo numpad? Open F4 → Player → Wardrobe → Raise or lower glasses.", "安装和校验完成。戴好眼镜，按小键盘 5。\n没有小键盘？打开 F4 → 玩家 → 衣柜 → 眼镜上下切换。")
                     : T("Original restored and verified. Your fits were kept.", "已还原原版并校验，发型微调数据已保留。"), "Shades Up");
             } catch (Exception e) {
                 RefreshText();

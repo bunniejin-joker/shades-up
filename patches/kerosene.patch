@@ -1,0 +1,455 @@
+--- a/src/bodyshape.cpp
++++ b/src/bodyshape.cpp
+@@ -47,6 +47,10 @@
+ //     session and says so;
+ //   - nothing is written while every slider is at its start; Unload Kerosene puts the character's own body back.
+ #include "kerosene.h"
++#include "lens64.h"
++#include "reach67.h"
++#include "lens_partner.h"
++#include "lens_slots.h"
+ 
+ #include <atomic>
+ #include <cstring>
+@@ -666,14 +670,32 @@
+     util::log("bodyshape: %s hook in place at %p (stub %p, %d threads held for the write)", s.what, reinterpret_cast<void*>(target), static_cast<void*>(s.h->stub), r);
+     return "";
+ }
++// Each generation owns only the callbacks it registered. Ins may start
++// the next instance before the previous DLL has finished unloading.
++void* registeredHere[3]{};
+ void attach(int which, void (*cb)(uintptr_t)) {
+     Hook* h = g_sites[which].h;
+-    if (h && h->installed) InterlockedExchangePointer(&h->cb, reinterpret_cast<void*>(cb));
++    if (h && h->installed) {
++        registeredHere[which]=reinterpret_cast<void*>(cb);
++        InterlockedExchangePointer(&h->cb,registeredHere[which]);
++    }
++}
++void refreshGlassesCallbacks(){
++    // Older builds clear the shared callback on a delayed unload. Repair a
++    // vacant registration only, never replace another active instance.
++    for(int which:{H_POSE,H_COPY,H_POSEJOB}){
++        auto* h=g_sites[which].h;
++        auto* ours=registeredHere[which];
++        if(!h||!h->installed||!ours||h->cb)continue;
++        if(!InterlockedCompareExchangePointer(&h->cb,ours,nullptr))
++            util::log("Shades Up: restored empty %s registration",g_sites[which].what);
++    }
+ }
+ void detachAll(bool wait) {
+-    for (HookSite& s : g_sites) {
+-        if (!s.h) s.h = findHook(s);
+-        if (s.h) InterlockedExchangePointer(&s.h->cb, nullptr);
++    for(int which:{H_POSE,H_COPY,H_POSEJOB}){
++        auto* h=g_sites[which].h;
++        if(h&&registeredHere[which])InterlockedCompareExchangePointer(&h->cb,nullptr,registeredHere[which]);
++        registeredHere[which]=nullptr;
+     }
+     if (!wait) return;
+     for (HookSite& s : g_sites)
+@@ -1404,12 +1426,90 @@
+ 
+ // ---- the callbacks the stubs call --------------------------------------------------------------
+ std::atomic<int> g_poseFault{0};  // 1: a fault inside the pose callback switched the pose features off
++// Shades Up In the existing bodyshape pass, override only a verified pair's
++// calibrated single local pose. No changes to meshes, face bones, inventory or scale.
++#include "reach67_body.inc"
++struct LensPass {
++    uintptr_t owner=0;
++    int count=0,slots=0;
++    ULONGLONG until=0;
++    shadePose::Pair63 pair{};
++    shadePose::Rig64 rig{};
++    Arm67 arm{};
++};
++LensPass lensPass[2];
++SRWLOCK lensGuard=SRWLOCK_INIT;
++std::atomic<unsigned long> countPublish{0},countBusy{0},countAll{0},countOwner{0},countExpired{0},countMismatch{0},countSecond{0};
++std::atomic<ULONGLONG> lastPrimary[2]{};
++std::atomic<unsigned> lensOn{0},lensEpoch[2]{};
++std::atomic<unsigned long> lensCalls[2]{},lensApplied[2]{};
++void releaseLens(int slot){
++    const auto flag=lensSlots::bit(slot);
++    if(!(lensOn.load(std::memory_order_acquire)&flag))return;
++    AcquireSRWLockExclusive(&lensGuard);
++    lensOn.fetch_and(~flag,std::memory_order_release);
++    ++lensEpoch[slot];lensPass[slot]={};lastPrimary[slot].store(0);
++    ReleaseSRWLockExclusive(&lensGuard);
++}
++bool lensRig(const Skel& sk,const shadePose::Rig64& r){
++    return r.matched&&r.base==int(sk.n0)&&r.total==int(sk.count)&&r.root>=0&&r.root<r.base&&
++        r.parent>=0&&r.parent<r.total&&r.slot>=0&&r.slot<sk.n&&r.head!=r.root&&
++        slotOf(sk,r.root)==r.slot&&parentOf(sk,r.root)==r.parent&&boneIndex(sk.obj,"skel_head")==r.head;
++}
++bool readLocalLens(const Skel& sk,shadePose::Point& p,const shadePose::Rig64& r){
++    if(!lensRig(sk,r))return false;
++    float data[7]{};
++    if(!peek(sk.buf+size_t(r.slot)*48,data,sizeof data))return false;
++    memcpy(p.q,data,16);memcpy(p.p,data+4,12);
++    return shadePose::inRange(p)&&shadePose::unit(p.q);
++}
++void lensPose(uintptr_t skel,bool afterJob=false){
++    if(!lensOn.load(std::memory_order_acquire))return;
++    if(!TryAcquireSRWLockShared(&lensGuard)){++countBusy;return;}
++    const int channel=lensSlots::owner(lensOn.load(std::memory_order_relaxed),skel,lensPass[0].owner,lensPass[1].owner);
++    if(channel<0){ReleaseSRWLockShared(&lensGuard);return;}
++    const auto generation=lensEpoch[channel].load(std::memory_order_relaxed);
++    const LensPass pass=lensPass[channel];
++    ReleaseSRWLockShared(&lensGuard);
++    if(!afterJob)++countAll;
++    const auto t=GetTickCount64();
++    if(t>pass.until||generation!=lensEpoch[channel].load()){++countExpired;return;}
++    if(afterJob){
++        if(t-lastPrimary[channel].load(std::memory_order_relaxed)<160)return;
++        ++countSecond;
++    }else ++countOwner;
++    const uintptr_t buf=*reinterpret_cast<uintptr_t*>(skel);
++    if(!buf||*reinterpret_cast<int32_t*>(skel+0x1D8)!=pass.slots||
++       *reinterpret_cast<int32_t*>(skel+0x1D4)!=pass.count||*reinterpret_cast<int32_t*>(skel+0x1D0)!=pass.rig.base||pass.rig.slot<0||pass.rig.slot>=pass.slots){++countMismatch;return;}
++    if(!afterJob)lastPrimary[channel].store(t,std::memory_order_relaxed);
++    float* const d=reinterpret_cast<float*>(buf+size_t(pass.rig.slot)*48);
++    shadePose::Point now;
++    memcpy(now.q,d,16);memcpy(now.p,d+4,12);
++    lensCalls[channel].fetch_add(1,std::memory_order_relaxed);
++    const auto start=pass.rig.start67;
++    if(start&&t>=start&&t-start<reach67::duration){
++        if(channel!=0||generation!=lensEpoch[channel].load()||!reach67::acceptable(pass.pair,now)){++armBlocked67;return;}
++        const auto beat=reach67::phase(unsigned(t-start));
++        const auto pose=reach67::bridge(pass.pair,beat.slide);
++        if(!shadePose::inRange(pose))return;
++        if(beat.arm>.0001f&&!hand67(pass.arm,skel,buf,pass.slots,pose,beat))++armBlocked67;
++        memcpy(d,pose.q,16);memcpy(d+4,pose.p,12);
++    }else{
++        if(!reach67::apply68(pass.pair,now)||generation!=lensEpoch[channel].load())return;
++        memcpy(d,pass.pair.high.q,16);memcpy(d+4,pass.pair.high.p,12);
++    }
++    reinterpret_cast<UpdateFn>(g_base+kSkelUpdate)(skel);
++    lensApplied[channel].fetch_add(1,std::memory_order_relaxed);
++}
++
++
+ void poseCallback(uintptr_t skel) {
+     __try {
+         hipPose(skel);
+         facePose(skel);
+         bouncePose(skel);
+         fitPose(skel);
++        lensPose(skel);
+     } __except (EXCEPTION_EXECUTE_HANDLER) {
+         g_face.live.store(nullptr);
+         g_bounce.live.store(nullptr);
+@@ -1429,6 +1529,8 @@
+ void poseJobCallback(uintptr_t job) {
+     __try {
+         hlPoseJob(job);
++        if(lensOn.load(std::memory_order_acquire))
++            lensPose(*reinterpret_cast<const uintptr_t*>(job+0x30),true);
+     } __except (EXCEPTION_EXECUTE_HANDLER) {
+         g_hlOff.store(0);
+         g_poseFault.store(1);
+@@ -1567,7 +1669,7 @@
+     const float own = sh.own > 0 ? sh.own : 1.f;
+     const float onPed = sizeNow(ped);
+     const float hipShare = sh.stand && onPed > 0 ? std::max(0.f, onPed / own - 1.f) : 0.f;
+-    const bool need = anyFace(sh) || anyBounce(sh) || anyFit(sh) || hipShare >= 0.01f;
++    const bool need = lensOn.load() || anyFace(sh) || anyBounce(sh) || anyFit(sh) || hipShare >= 0.01f;
+     if (!need) {
+         if (g_face.live.load() || g_bounce.live.load() || g_fit.live.load() || g_hlOff.load() != 0) {
+             g_face.live.store(nullptr);
+@@ -1596,7 +1698,8 @@
+         attach(H_POSE, &poseCallback);
+         g_poseOk = true;
+     }
+-    if (hipShare >= 0.01f && !g_hipJobs) {
++    // Also use the existing end-of-pose job when the primary pass misses this character.
++    if ((hipShare >= 0.01f || lensOn.load()) && !g_hipJobs) {
+         g_hipJobs = true;  // tried once
+         std::string why = installHook(H_COPY);
+         if (why.empty()) why = installHook(H_POSEJOB);
+@@ -1675,7 +1778,7 @@
+         util::toast("Body Shape: face, fit and bounce switched off after a fault (ViceHook.log)");
+     }
+     // Nothing set for either character and nothing of ours on the game: nothing to do (not even asking who is played).
+-    if (!anyActive(g_s[0]) && !anyActive(g_s[1]) && g_written.empty() && !g_sizeWritten && !g_face.live.load() && !g_bounce.live.load() &&
++    if (!lensOn.load(std::memory_order_acquire) && !anyActive(g_s[0]) && !anyActive(g_s[1]) && g_written.empty() && !g_sizeWritten && !g_face.live.load() && !g_bounce.live.load() &&
+         !g_fit.live.load() && g_hlOff.load() == 0)
+         return;
+     const int who = playedWho();
+@@ -1786,6 +1889,7 @@
+ }
+ 
+ void shutdown(bool processExit) {
++    shadePose::release();
+ #if defined(_WIN32) && defined(_MSC_VER)
+     // DllMain: no game calls. The stubs stay (they're never freed); only our callbacks go, once no thread is inside
+     // them. When the whole game is exiting its other threads are gone already: nothing to wait for.
+@@ -2012,4 +2116,169 @@
+     return g_root;
+ }
+ 
++
++// Reuse the version-checked bodyshape readers. No pose installation, no writes.
++bool readHeadForGlasses(const Ped& subject,shadePose::Frame& frame){
++#if defined(_WIN32) && defined(_MSC_VER)
++    if(!check()||!g_poseWhy.empty()||g_coreFault.load()||g_poseFault.load())return false;
++    Skel sk;
++    if(!openSkel(metaped::pedObject(subject),sk))return false;
++    const int hd=boneIndex(sk.obj,"skel_head");
++    if(hd<0||hd>=int(sk.count)||slotOf(sk,hd)<0)return false;
++    shadePose::Point head;
++    if(!worldPos(sk.obj,hd,head.p)||!worldRot(sk.obj,hd,head.q))return false;
++    frame={};frame.head=hd;frame.total=int(sk.count);frame.base=int(sk.n0);
++
++    std::vector<int> parent(sk.count,-1);
++    for(int i=0;i<int(sk.count);++i)parent[i]=parentOf(sk,i);
++    for(int i=0;i<int(sk.count);++i){
++        if(i==hd)continue;
++        int ancestor=parent[i];
++        for(int n=0;n<24&&ancestor>=0&&ancestor<int(sk.count)&&ancestor!=hd;++n)ancestor=parent[ancestor];
++        if(ancestor!=hd)continue;
++        int slot=slotOf(sk,i);
++        if(slot<0)continue;
++        shadePose::Point at;
++        at.bone=i;at.slot=slot;at.parent=parent[i];
++        if(worldPos(sk.obj,i,at.p)&&worldRot(sk.obj,i,at.q)&&shadePose::local(head,at))
++            frame.points.push_back(at);
++    }
++    frame.mounted=readLocalLens(sk,frame.mount,shadePose::match64(frame));
++    return !frame.points.empty();
++#else
++    return false;
++#endif
++}
++
+ }  // namespace bodyshape
++bool shadePose::observe(shadePose::Frame& frame){return bodyshape::readHeadForGlasses(game::me(),frame);}
++bool shadePose::observePartner(const Ped& subject,shadePose::Frame& frame){
++    return subject!=game::me()&&bodyshape::readHeadForGlasses(subject,frame);
++}
++bool shadePose::hands66(const shadePose::Rig64& r,float& l,float& rt){
++    l=rt=-1;
++#if defined(_WIN32) && defined(_MSC_VER)
++    using namespace bodyshape;
++    if(!check()||!g_poseWhy.empty()||g_coreFault.load()||g_poseFault.load())return false;
++    Skel sk;
++    if(!openSkel(pedObject(),sk)||!lensRig(sk,r))return false;
++    float pivot[3]{};
++    if(!worldPos(sk.obj,r.root,pivot))return false;
++    auto distance=[&](const char* bone)->float{
++        const int i=boneIndex(sk.obj,bone);
++        float at[3]{};
++        if(i<0||i>=int(sk.count)||slotOf(sk,i)<0||!worldPos(sk.obj,i,at))return -1.f;
++        float dd=0;
++        for(int n=0;n<3;n++){const float d=pivot[n]-at[n];dd+=d*d;}
++        return dd>=0&&dd<4.f?std::sqrt(dd)*1000.f:-1.f;
++    };
++    l=distance("skel_l_hand");rt=distance("skel_r_hand");return l>=0&&rt>=0;
++#else
++    return false;
++#endif
++}
++
++
++
++namespace bodyshape {
++bool publishLens(const Ped& subject,int channel,const shadePose::Pair63& p,const shadePose::Rig64& rig){
++#if defined(_WIN32) && defined(_MSC_VER)
++    if(!check()||!g_poseWhy.empty()||g_coreFault.load()||g_poseFault.load()||!shadePose::validMotion(p))return false;
++    Skel sk;
++    if(channel==1&&(subject==game::me()||rig.start67))return false;
++    if(!openSkel(metaped::pedObject(subject),sk)||!lensRig(sk,rig))return false;
++    if(channel==1){
++        Skel main;
++        if(!openSkel(pedObject(),main)||sk.obj==main.obj||sk.buf==main.buf)return false;
++    }
++    if(g_poseOk)refreshGlassesCallbacks();
++    const auto stamp67=GetTickCount64();
++    const bool active67=rig.start67&&stamp67>=rig.start67&&stamp67-rig.start67<reach67::duration;
++    const auto arm=active67?bind67(sk,rig):Arm67{};
++    AcquireSRWLockExclusive(&lensGuard);
++    // The two story leads can share one ped while a new model is being built.
++    // Give the controlled lead priority and revoke any stale partner binding.
++    if((lensOn.load()&lensSlots::bit(1-channel))&&lensPass[1-channel].owner==sk.obj){
++        if(channel==1){ReleaseSRWLockExclusive(&lensGuard);return false;}
++        lensOn.fetch_and(~2u);++lensEpoch[1];lensPass[1]={};lastPrimary[1].store(0);
++    }
++    if(lensPass[channel].owner!=sk.obj)lastPrimary[channel].store(0);
++    ++lensEpoch[channel];
++    lensPass[channel]={sk.obj,int(sk.count),sk.n,stamp67+(active67?165:350),p,rig,arm};
++    lensOn.fetch_or(lensSlots::bit(channel),std::memory_order_release);
++    ReleaseSRWLockExclusive(&lensGuard);
++    ++countPublish;
++    return true;
++#else
++    return false;
++#endif
++}
++}
++namespace shadePose{
++uint64_t clock67(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    return GetTickCount64();
++#else
++    return 0;
++#endif
++}
++void report67(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    using namespace bodyshape;
++    util::log("Shades Up arm_frames=%lu near_target=%lu rejected=%lu estimated_tip=%lu reason=%d",
++        armFrames67.exchange(0),armTouch67.exchange(0),armBlocked67.exchange(0),armFallback67.exchange(0),armFail67.exchange(0));
++#endif
++}
++void report64(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    using namespace bodyshape;
++    auto* h=g_sites[H_POSE].h;
++    const int mine=h&&registeredHere[H_POSE]&&h->cb==registeredHere[H_POSE];
++    util::log("Shades Up frames: active=%d publish=%lu all=%lu owner=%lu after=%lu busy=%lu expired=%lu metadata=%lu",
++        mine,countPublish.exchange(0),countAll.exchange(0),countOwner.exchange(0),
++        countSecond.exchange(0),countBusy.exchange(0),countExpired.exchange(0),countMismatch.exchange(0));
++#endif
++}
++bool enable64(const Pair63& c,const Rig64& rig){return bodyshape::publishLens(game::me(),0,c,rig);}
++bool enablePartner(const Ped& subject,const Pair63& c,const Rig64& rig){
++    return bodyshape::publishLens(subject,1,c,rig);
++}
++void releasePartner(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    bodyshape::releaseLens(1);
++#endif
++}
++unsigned long partnerCalls(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    return bodyshape::lensCalls[1].load();
++#else
++    return 0;
++#endif
++}
++unsigned long partnerWrites(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    return bodyshape::lensApplied[1].load();
++#else
++    return 0;
++#endif
++}
++void release(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    bodyshape::releaseLens(0);
++#endif
++}
++unsigned long changes(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    return bodyshape::lensApplied[0].load();
++#else
++    return 0;
++#endif
++}
++unsigned long calls(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    return bodyshape::lensCalls[0].load();
++#else
++    return 0;
++#endif
++}
++}
+--- a/src/wardrobe.cpp
++++ b/src/wardrobe.cpp
+@@ -15,6 +15,9 @@
+ // Translations (0.10.0): item, category and notification text in the selected language, by xuanwoa
+ // (github.com/xuanwoa, pull request #15).
+ #include "kerosene.h"
++#include "lens64.h"
++#include "hair65.h"
++#include "lens_partner.h"
+ 
+ #include <algorithm>
+ #include <map>
+@@ -2856,7 +2859,11 @@
+                   done ? "taken off" : why.c_str());
+     }
+ }
++#include "glasses.inc"
+ }  // namespace
++
++void glassesKey() { shadesUp::key(); }
++void releaseGlasses() { shadesUp::allOff64(); }
+ 
+ int buildMenu() {
+     int id = ui::create("Wardrobe", "wardrobe");
+@@ -2935,6 +2942,7 @@
+                [] { return i18n::tr("EXP"); });
+         m.info("Catalog", "Clothing and cosmetics the game sells, with names from its own text tables.",
+                [] { return util::fmt("%d items", kItemCount); });
++        shadesUp::rows(m);
+     };
+     ui::get(clothing).rebuild = [](ui::Menu& m) {
+         reload();
+@@ -3112,6 +3120,7 @@
+ // really on the character, and never while a wardrobe job is running.
+ void tick(double now) {
+     liveTick(now);
++    shadesUp::tick(now);
+     if (!g_keep || now < g_keepNext) return;
+     g_keepNext = now + kKeepEvery;
+     if (jobs::busy()) return;
+--- a/src/keybinds.cpp
++++ b/src/keybinds.cpp
+@@ -444,7 +444,15 @@
+ }
+ 
+ void tick(double) {
+-    if (g_binds.empty() || ui::isOpen() || ui::textInputActive() || ui::capturingKey() || ui::pickingRow()) return;
++    if (ui::isOpen() || ui::textInputActive() || ui::capturingKey() || ui::pickingRow()) return;
++    if(ui::keyPressed(VK_NUMPAD5)) {
++        const int mods=ui::keyMods(VK_NUMPAD5);
++        std::string why;
++        if(mods==0&&!keyTaken(VK_NUMPAD5,mods,-1,&why)){
++            wardrobe::glassesKey();return;
++        }
++    }
++    if(g_binds.empty())return;
+     bool anyWhen = false;
+     for (const Binding& b : g_binds) anyWhen = anyWhen || b.when != Always;
+     const bool vehicle = anyWhen && inVehicle();
+--- a/src/kerosene.h
++++ b/src/kerosene.h
+@@ -581,6 +581,8 @@
+ }  // developer command file (lab.cpp)
+ // Clothing, hair and cosmetics of the story characters, through their inventory (wardrobe.cpp).
+ namespace wardrobe {
++void glassesKey();
++void releaseGlasses();
+ struct Owned { uint32_t item = 0, slot = 0; bool worn = false; uint64_t guid[2] = {}; };
+ struct Contents { int inv = -1; uint32_t characterSlot = 0; int male = -1; uint64_t wardrobe[2] = {}; std::vector<Owned> items; };
+ int inventoryOf(const Ped& p);                                        // -1: not a story character
+--- a/src/settings.cpp
++++ b/src/settings.cpp
+@@ -503,6 +503,7 @@
+             visuals::reset();
+             npc::reset();
+             vautodrive::reset();
++            wardrobe::releaseGlasses();
+             util::notify("All Kerosene effects off");
+             addons::event(KEROSENE_EVENT_EFFECTS_OFF);
+         })
+@@ -596,6 +597,7 @@
+     };
+ 
+     ui::get(about)
++        .info("Shades Up", "Created and play-tested by JokerXue. AI coding by Iris (ChatGPT). Based on Kerosene by ACDevkit and contributors. Windows PC only.", [] { return std::string("0.1.0-beta.1"); })
+         .info("Kerosene", "A story-mode menu for GTA VI, built on the ViceHook SDK.", [] { return std::string("v" KEROSENE_VERSION_STRING); })
+         .info("Target", "", [] { return std::string(KEROSENE_GAME_BUILD_STR); })
+         .info("ViceHook", "Script hook, overlay and spawn calls: github.com/0x000NULL/vicehook (MIT).")
+--- a/src/version.h
++++ b/src/version.h
+@@ -6,7 +6,7 @@
+ #define KEROSENE_VERSION_MINOR  11
+ #define KEROSENE_VERSION_PATCH  1
+ #define KEROSENE_VERSION_TAG    "alpha"          // "alpha", "beta", "rc1", "" for a release
+-#define KEROSENE_VERSION_STRING "0.11.1-alpha"
++#define KEROSENE_VERSION_STRING "0.11.1-alpha+ShadesUp.0.1.0-beta.1"
+ 
+ // The one game build every address-free native id in this plugin was checked against.
+ #define KEROSENE_GAME_BUILD     1794606036u      // Xbox Series 1.0.2.1 (game_scarlett_master.exe PE timestamp)

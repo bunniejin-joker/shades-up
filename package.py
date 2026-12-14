@@ -1,0 +1,116 @@
+"""Compile the bilingual file manager and test it on a fresh Kerosene fixture."""
+import argparse
+from hashlib import sha256
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parent
+VERSION = '0.1.0-beta.1'
+NAME = 'Shades-Up-' + VERSION + '-Windows-PC'
+LARP_SHA = '8e30717aecf466633bc9ca058170e75a6cb30553d0585643ba00c863b0623d9c'
+NOTICES = ('Kerosene-LICENSE.txt', 'Kerosene-Credits.md', 'SDL3-LICENSE.txt',
+           'THIRD-PARTY.txt', 'ViceHook-LICENSE.txt', 'ViceHook-NOTICE.md')
+DOCS = ('README.md', 'README.zh-CN.md', 'CREDITS.md', 'LICENSE', 'CHANGELOG.md',
+        'START HERE.txt', 'SHA256SUMS.txt')
+
+
+def digest(p):
+    return sha256(p.read_bytes()).hexdigest()
+
+
+def csc():
+    where = Path(os.environ['ProgramFiles(x86)']) / 'Microsoft Visual Studio/Installer/vswhere.exe'
+    text = subprocess.check_output([where, '-latest', '-products', '*', '-requires',
+                                    'Microsoft.Component.MSBuild', '-property', 'installationPath', '-utf8'])
+    compiler = Path(text.decode('utf-8-sig').strip()) / 'MSBuild/Current/Bin/Roslyn/csc.exe'
+    if not compiler.is_file():
+        raise SystemExit('Roslyn for .NET Framework was not found. Install VS 2022 Build Tools with MSBuild.')
+    return compiler
+
+
+def compile_and_check(larp, plugin, stage):
+    if digest(larp) != LARP_SHA:
+        raise SystemExit('The installer tests require the original Kerosene-0.11.1-alpha-larp.zip.')
+    if b'KEROSENE-VERSION:0.11.1-alpha+ShadesUp.' + VERSION.encode() + b':' not in plugin.read_bytes():
+        raise SystemExit('Wrong plugin version. Run build.py first.')
+    temp = Path(tempfile.mkdtemp(prefix='validation-', dir=stage))
+    generated = temp / 'Release.cs'
+    generated.write_text('namespace ShadesUp { static class Release { '
+                         'internal const string Version = "' + VERSION + '"; '
+                         'internal const string PluginHash = "' + digest(plugin) + '"; } }\n', encoding='ascii')
+    cmd = [csc(), '/nologo', '/noconfig', '/deterministic+', '/optimize+', '/platform:x64',
+           '/debug-', '/codepage:65001', '/warnaserror+', '/r:System.dll', '/r:System.Core.dll',
+           '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll',
+           ROOT / 'installer/Files.cs', ROOT / 'installer/Window.cs', generated]
+    exe = temp / 'ShadesUp.exe'
+    tests = temp / 'InstallerTests.exe'
+    subprocess.run(cmd + ['/target:winexe', '/out:' + str(exe)], cwd=temp, check=True)
+    subprocess.run(cmd + ['/target:exe', '/main:ShadesUp.InstallerTests', '/out:' + str(tests),
+                          ROOT / 'tests/InstallerTests.cs'], cwd=temp, check=True)
+    fixture = temp / 'fixture'
+    (fixture / 'payload').mkdir(parents=True)
+    (fixture / '.test-only').touch()
+    shutil.copyfile(plugin, fixture / 'payload/Kerosene.asi')
+    with ZipFile(larp) as archive:
+        for rel in ('mods/Kerosene.asi', 'mods/ViceHook.dll', 'mods/Kerosene/banner.png',
+                    'mods/Kerosene/locations.txt'):
+            file = fixture / '中文 test (PC)' / rel
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(archive.read(rel))
+        for file in NOTICES:
+            if file != 'Kerosene-Credits.md' and archive.read('licenses/'+file) != (ROOT/'licenses'/file).read_bytes():
+                raise SystemExit('Upstream notice has changed. Check ' + file)
+    subprocess.run([tests], cwd=temp, check=True)
+    print('Validation files', temp)
+    return exe
+
+
+def bundle(exe, plugin, dest):
+    items = {'ShadesUp.exe': exe.read_bytes(), 'payload/Kerosene.asi': plugin.read_bytes()}
+    for path in DOCS[:-1]:
+        items[path] = (ROOT / path).read_bytes().replace(b'\r\n', b'\n')
+    for path in ('docs/installer-en.png', 'docs/installer-zh.png', 'docs/Guide.md', 'docs/Guide.zh-CN.md'):
+        items[path] = (ROOT/path).read_bytes()
+    for path in NOTICES:
+        items['licenses/'+path] = (ROOT/'licenses'/path).read_bytes()
+    items['SHA256SUMS.txt'] = ''.join(sha256(data).hexdigest()+'  '+path+'\n'
+                                      for path,data in sorted(items.items())).encode()
+    dest.mkdir(parents=True, exist_ok=True)
+    zipfile = dest / (NAME + '.zip')
+    if zipfile.exists() or (dest / 'SHA256SUMS.txt').exists():
+        raise SystemExit('Choose a new output directory to avoid overwriting an existing release.')
+    with ZipFile(zipfile, 'x') as archive:
+        for path, data in sorted(items.items()):
+            info = ZipInfo(NAME + '/' + path, (2026, 12, 14, 0, 0, 0))
+            info.create_system = 0
+            info.external_attr = 32
+            archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+    with ZipFile(zipfile) as check:
+        if check.testzip() is not None:
+            raise SystemExit('ZIP integrity failure.')
+    checksums = digest(zipfile) + '  ' + zipfile.name + '\n'
+    (dest / 'SHA256SUMS.txt').write_bytes(checksums.encode())
+    print(checksums)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('larp', type=Path, help='Official Kerosene-0.11.1-alpha-larp.zip')
+    p.add_argument('--build', type=Path, default=ROOT/'build')
+    p.add_argument('--out', type=Path, default=ROOT/'dist')
+    p.add_argument('--test-only', action='store_true')
+    a = p.parse_args()
+    stage = a.build.resolve()
+    plugin = stage / 'source/build/Kerosene.asi'
+    exe = compile_and_check(a.larp.resolve(), plugin, stage)
+    if not a.test_only:
+        bundle(exe, plugin, a.out.resolve())
+
+
+if __name__ == '__main__':
+    main()
+

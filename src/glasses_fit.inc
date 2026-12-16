@@ -104,6 +104,7 @@ struct Editor {
 } editor;
 enum class Edit {Height,Forward,Tilt,Switch,Reset};
 void edit(Edit axis){
+    if(scene78||playingScene78())return;
     auto revert=[](const char* zh,const char* en){
         if(editor.lead>=0&&editor.hair)
             editor.show(editor.lead,editor.hair,settings.get(editor.lead,editor.hair));

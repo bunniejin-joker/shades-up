@@ -20,36 +20,35 @@ struct Companion75 {
             reportAt=now+30;
         }
     }
-    void tick(double now){
+    void tick(double now,bool scene=false,bool camera=false){
+        const bool locked=scene||camera;
         if(now<next)return;
-        next=now+.14;
+        next=now+(locked?.10:.14);
         const int whoNow=who();
         if(whoNow<0||STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS()||CAM::IS_SCREEN_FADED_OUT()){
             reset();next=now+.08;return;
         }
         const int i=1-whoNow;
-        if(driver!=whoNow){reset();driver=whoNow;reportAt=0;next=now+.14;}
+        if(driver!=whoNow){reset();driver=whoNow;reportAt=0;next=now+(locked?.10:.14);}
         if(!prefs[i].enabled||!prefs[i].item){release();next=now+.30;return;}
         View v;
-        if(!read(v,false,i)){
+        if(!read(v,false,i,true)){
             pause(now,v.hat?"cover":v.p==Ped{}?"absent":"unavailable",i);
-            if(v.p==Ped{})next=now+.55;
+            if(v.p==Ped{})next=now+(locked?.14:.25);
             return;
         }
         const auto item=v.eyes.front().item;
         if(!prefs[i].selected(item)){pause(now,"different glasses",i,item);return;}
-        if(v.context.custom()&&!hairContext69(v)){pause(now,"outfit",i,item);return;}
         if(slot.acquired&&(slot.lead!=i||slot.item!=item||v.p!=slot.ped||v.model!=slot.model||
-             !slot.gear.same(v.gear)||!slot.context.sameAs(v.context)))release();
+             !slot.gear.same(v.gear)))release();
+        if(slot.acquired)slot.context=v.context;
         if(!slot.acquired){
             Live64 candidate;
             if(!acquire64(v,candidate,now,false,true)){
-                pause(now,"mount",i,item);next=now+.34;return;
+                pause(now,"mount",i,item);next=now+(locked?.08:.18);return;
             }
             const auto& r=candidate.rig;
-            const bool native=i==1?(r.head==218&&r.root==290&&r.parent==289&&r.base==560):
-                                    (r.head==220&&r.root==302&&r.parent==301&&r.base==596);
-            if(!native||r.start67){pause(now,"rig",i,item);next=now+.5;return;}
+            if(!sceneRig78(r,i)){pause(now,"rig",i,item);next=now+.5;return;}
             slot=std::move(candidate);
             writes=shadePose::partnerWrites();
         }
@@ -69,10 +68,11 @@ struct Companion75 {
         }
         // Recheck the persistent identities immediately before handing off the static pose.
         auto binding=slot.rig;
+        binding.inScene78=scene;
         binding.photoReady=slot.confirmed&&slot.verifiedRaised==up&&!slot.rig.start67&&
             shadePose::at68(goal,slot.verifiedAim.high);
-        if(!partnerIdentity75(v.p,i)||!shadePose::enablePartner(v.p,shadePose::aim64(pair,up),binding)){
-            pause(now,"rebind",i,item);next=now+.34;return;
+        if((locked&&game::modelOf(v.p)!=v.model)||!partnerIdentity75(v.p,i)||!shadePose::enablePartner(v.p,shadePose::aim64(pair,up),binding)){
+            pause(now,"rebind",i,item);next=now+(locked?.08:.34);return;
         }
         if(now<slot.report)return;
         const auto total=shadePose::partnerCalls(),applied=shadePose::partnerWrites();
@@ -89,9 +89,9 @@ struct Companion75 {
             reportAt=now+30;
         }
         slot.calls=total;writes=applied;
-        if(ok){slot.verifiedRaised=up;slot.verifiedAim=shadePose::aim64(pair,up);slot.confirmed=true;slot.since=now;slot.report=now+3.5;}
+        if(ok){slot.verifiedRaised=up;slot.verifiedAim=shadePose::aim64(pair,up);slot.confirmed=true;slot.since=now;slot.report=now+(locked?1.0:3.5);}
         else if(!same||(!slot.confirmed&&now-slot.since>2.5)){
-            release();next=now+.55;
+            release();next=now+(locked?.12:.55);
         }else{
             if(slot.confirmed)slot.since=now;
             slot.confirmed=false;slot.report=now+.68;

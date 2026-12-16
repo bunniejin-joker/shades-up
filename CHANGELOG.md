@@ -1,6 +1,26 @@
 # Changelog / 更新记录
 
-## 0.1.0-beta.1 · Windows PC only
+## [0.1.0-beta.2](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.2) · R7.11 · 2026-12-16
+
+**Windows x64 PC · Story Mode · Pre-release**
+
+- Fixed detection of Jason’s black Square Shades. When standard slot detection misses a pair, the mod checks worn items against 333 regular and 251 extra eyewear IDs.
+- Kept the last selected pair and its position separate for Jason and Lucia. Other pairs stay untouched, and putting the selected pair back on resumes the lock.
+- Added a second position check after animation updates. Cinematic cameras, cutscenes, scripted actions and temporary outfits can now retain the selected frames without replaying the gesture.
+- Updated the optional VISE helper to handle pauses during cinematic cameras and keep the player’s position when the companion is absent.
+- Added an upgrade path for Beta 1 installations that preserves the original Kerosene backup and saved fits.
+
+**仅限 Windows x64 PC 单人剧情 · 预发布版**
+
+- 修复杰森黑色方形墨镜无法识别的问题。常规检测遗漏时，用角色身上的单品对照 333 个常规眼镜编号和 251 个额外编号。
+- 杰森和露西娅各自记住选定的一副眼镜及位置。换其他眼镜时不干预，戴回原来那副就会恢复。
+- 动画更新后再次检查位置，改善电影镜头、剧情过场、回家等动作和临时套装下的镜架回落。修正时无需重新抬手。
+- 更新可选的 VISE 拍照插件，支持电影镜头暂停。同伴暂时离开时，主角仍可保持原位。
+- 支持从安装器版 Beta 1 升级，保留 Kerosene 原版备份和发型微调。
+
+[Testing and limits](docs/Guide.md#compatibility-and-testing) · [测试范围与限制](docs/Guide.zh-CN.md#平台和测试范围)
+
+## [0.1.0-beta.1](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.1) · Windows PC only
 
 **Created by JokerXue** · AI programming assistance by **Iris (ChatGPT)** · Based on **Kerosene v0.11.1-alpha**.
 

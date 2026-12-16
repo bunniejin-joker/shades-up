@@ -1,6 +1,6 @@
 # Building Shades Up
 
-Windows PC only. This project builds a modified Kerosene plugin from the upstream source plus a focused integration patch. The repository carries new source, the patch, installer and offline tests. The optional Photo Mode helper uses the vendored [VISE 1.1 SDK header](bridge/sdk/vise.h) from [letilav0/VISE](https://github.com/letilav0/VISE/tree/2f4381534b6f142341bb7283e406e90b96cc3905) under the [MIT license](licenses/VISE.txt). This repository excludes the upstream game resources, loader binaries and any personal configuration.
+Windows PC only. The current prerelease is `0.1.0-beta.2`. This project builds a modified Kerosene plugin from the upstream source plus a focused integration patch. The repository carries new source, the patch, installer and offline tests. The optional Photo Mode helper uses the vendored [VISE 1.1 SDK header](bridge/sdk/vise.h) from [letilav0/VISE](https://github.com/letilav0/VISE/tree/2f4381534b6f142341bb7283e406e90b96cc3905) under the [MIT license](licenses/VISE.txt). This repository excludes the upstream game resources, loader binaries and any personal configuration.
 
 ## Prerequisites
 
@@ -25,11 +25,17 @@ py -3.11 package.py ..\Kerosene-0.11.1-alpha-larp.zip
 ```
 
 1. `build.py` verifies the archive and stages only the C++ sources, headers and ViceHook SDK under `build/source`. It initializes a local Git repository there, checks the patch, applies it and copies `src/` and the three files under `bridge/`. No remote is added.
-2. `tools/compile.cmd` builds `build/source/build/Kerosene.asi` and `build/source/build/ShadesUpPhoto.asi` with MSVC x64. It runs the menu, fit, companion and gesture tests and loads the helper in a mock VISE host to check the pause clock, character identity and shutdown. These operate on synthetic inputs. The plugin is never loaded into a game during these tests.
+2. `tools/compile.cmd` builds `build/source/build/Kerosene.asi` and `build/source/build/ShadesUpPhoto.asi` with MSVC x64. It runs the menu, fit, companion, catalog, camera transition and gesture tests and loads the helper in a mock VISE host to check the pause clock, character identity and shutdown. These operate on synthetic inputs. The plugin is never loaded into a game during these tests.
 3. `package.py` checks both plugin versions and the original release digest, compiles `ShadesUp.exe` with both payload hashes, runs installer tests on an isolated fixture and verifies upstream license files. It produces a release ZIP and checksum under `dist/`. With `--test-only`, packaging stops after validation. Input archives and test fixtures stay out of the release.
 4. For another build, use `build.py ... --out build2` followed by `package.py ... --build build2 --out dist2` with fresh paths outside anything you plan to publish. Use the same toolchain for byte comparisons. The MSVC command maps absolute source paths to a virtual `S:\source` for deterministic object generation. It does not create a drive or write files there.
 
-The installer uses standard Windows Forms and .NET file APIs. It has no network, process-launch, self-update or elevation step. It compares plugin hashes, checks the loader and resources for installation, and only restores a verified original. When `vise_core.dll` is present beside the executable, setup installs a companion helper into `plugins`. The installer uses a receipt and a digest to distinguish that helper from manual installs. The host trainer retains its upstream settings, including its own update checker.
+For the optional Beta 1 upgrade tests, put the [original Beta 1 Windows PC ZIP](https://github.com/bunniejin-joker/shades-up/releases/download/v0.1.0-beta.1/Shades-Up-0.1.0-beta.1-Windows-PC.zip) outside the checkout. Its SHA-256 is `6262b01ccfdad0fe6b3dcb415ea43855d08e46db13a90dbad5f53d03115a7f3d`. Run this after compiling.
+
+```powershell
+py -3.11 package.py ..\Kerosene-0.11.1-alpha-larp.zip --test-only --beta1 ..\Shades-Up-0.1.0-beta.1-Windows-PC.zip
+```
+
+These tests use the release binaries in an isolated fixture with and without VISE. They check that upgrading preserves the stock backup, key bindings and fits, and that restoring returns the installation to stock. The installer uses standard Windows Forms and .NET file APIs. It has no network, process-launch, self-update or elevation step. It compares plugin hashes, checks the loader and resources for installation, and only restores a verified original. When `vise_core.dll` is present beside the executable, setup installs a companion helper into `plugins`. The installer uses a receipt and a digest to distinguish that helper from manual installs. The host trainer retains its upstream settings, including its own update checker.
 
 ## Before publishing a new build
 

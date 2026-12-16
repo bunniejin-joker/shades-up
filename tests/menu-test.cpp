@@ -22,8 +22,10 @@ struct World {
     double time=10;
     Ped actor=12;
     uint64_t model=0xFBF1DAE41545B75Dull;
+    uint32_t rawCat79=0xD49A5421u;
     uint32_t scalp=0x1037C777,glass=0x30860462,outfit=0,aux=0;
     int lead=1,total=860;
+    bool ragdoll710=false,swim710=false,dive710=false;
     bool frozen=false,stillStep=false,cut=false,cinema=false,faded=false;
     bool vehicle=false,phone=false,playing=true,hat=false,visible=true,frame=true,hands=true,configOK=true;
     bool deliver=true,enable=true,sdk=true,ambiguous=false,interfere=false;
@@ -32,7 +34,7 @@ struct World {
     int saves=0;
     Pos pos=Pos::nose;
     int look=-1;bool twoHair=false;
-    bool follow=false;
+    bool follow=false,story=false,hold=false,badId=false;
     shadePose::Point delivered{};
     bool hasDelivered=false;
     shadePose::Pair63 pair=shadePose::reference64();
@@ -127,6 +129,8 @@ namespace shadePose {
 void report64(){}
 bool enable64(const Pair63& p,const Rig64& r){
     if(!w.enable||!r.matched||!validMotion(p))return false;
+    w.story=r.inScene78;w.hold=r.photoReady;
+    if(w.story)CHECK(!r.start67&&w.cut);
     if(w.deliver){
         ++w.visits;
         if(w.follow){w.delivered=p.high;w.hasDelivered=true;}
@@ -143,14 +147,17 @@ uint64_t modelOf(Ped p){return mock::actorWorld(p).model;}
 }
 namespace PED {
 bool IS_PED_MALE(Ped p){return mock::actorWorld(p).lead==1;}
-bool IS_PED_RAGDOLL(Ped){return false;}
-bool IS_PED_SWIMMING(Ped){return false;}
-bool IS_PED_DIVING(Ped){return false;}
+bool IS_PED_RAGDOLL(Ped p){return mock::actorWorld(p).ragdoll710;}
+bool IS_PED_SWIMMING(Ped p){return mock::actorWorld(p).swim710;}
+bool IS_PED_DIVING(Ped p){return mock::actorWorld(p).dive710;}
 }
 namespace STREAMING {bool IS_PLAYER_SWITCH_IN_PROGRESS(){return mock::switching;}}
 namespace PERSCHAR {
 int VI_GET_PERSISTENT_CHARACTER(int id){return id;}
-Ped _GET_PERSCHAR_PED_INDEX(int a){return mock::dual&&a!=mock::w.lead?mock::other.actor:mock::w.actor;}
+Ped _GET_PERSCHAR_PED_INDEX(int a){
+    if(!mock::dual&&a!=mock::w.lead)return Ped{};
+    auto& x=(a!=mock::w.lead)?mock::other:mock::w;
+    return x.badId?Ped{}:x.actor;}
 }
 namespace MISC {
 int GET_GAME_TIMER(){return mock::w.frozen?71000:int(mock::w.time*1000.);}
@@ -197,7 +204,7 @@ bool worn(Ped p,std::vector<Worn>* items,std::string*){
     if(w.aux)items->push_back({w.aux,0x83258230u});
     if(w.hat)items->push_back({70,0x9925C067u});
     if(w.pos!=mock::Pos::absent){
-        items->push_back({w.glass,0xD49A5421u});
+        items->push_back({w.glass,w.rawCat79});
         if(w.ambiguous)items->push_back({w.glass+1,0xD49A5421u});
     }
     return true;
@@ -228,11 +235,17 @@ bool observePartner(const Ped& p,Frame& f){
     const auto ok=observe(f);
     std::swap(mock::w,mock::other);return ok;
 }
+bool enableScenePrimary(const Ped& p,const Pair63& c,const Rig64& r){
+    CHECK(r.inScene78&&!r.start67&&p==w.actor);
+    return enable64(c,r);
+}
 bool enablePartner(const Ped& p,const Pair63& c,const Rig64& r){
     auto& o=mock::other;
     CHECK(mock::dual&&p==o.actor&&p!=mock::w.actor&&!r.start67&&r.matched);
     CHECK(!o.hat&&o.pos!=Pos::absent&&o.lead!=mock::w.lead&&validMotion(c));
     if(!o.enable)return false;
+    o.story=r.inScene78;o.hold=r.photoReady;
+    if(o.story)CHECK(!r.start67&&w.cut);
     mock::otherOn=true;
     if(o.deliver){
         ++mock::otherCalls;
@@ -245,6 +258,17 @@ void releasePartner(){mock::otherOn=false;}
 unsigned long partnerCalls(){return mock::otherCalls;}
 unsigned long partnerWrites(){return mock::otherWrites;}
 }
+struct CatCategory { const char* name; int group; const char* male; const char* female; };
+// gender 0 any, 1 male, 2 female; flags: 1 locked behind progress, 2 an award, 4 never sold, 8 story only (0.11.0)
+// parts: the category whose body places and MetaPed parts the piece has (its game type). The 0.11.0 audit lists some
+// pieces under a better category (leggings the game files as pants); they still take off and replace what their type does.
+struct CatItem { uint32_t id; uint16_t cat; uint16_t name, variant; uint8_t gender, flags; uint16_t parts; };
+// Customization outside the catalog (0.11.0): MetaPed pieces from the game's kit table and Jason's and Lucia's story
+// outfit sets, put on the live look by key (item, pack), and the phone cases (inventory items in the phone's slot).
+struct ExtraItem { uint32_t item, pack; int16_t cat; uint16_t name, variant; uint8_t gender, kind; };
+enum : uint8_t { kExtraStory = 1, kExtraKit = 2, kExtraPhone = 3 };
+enum : uint8_t { kFlagLocked = 1, kFlagAward = 2, kFlagUnsold = 4, kFlagStory = 8, kFlagNever = 16 };
+#include "source/src/wardrobe_catalog.inc"
 #include "source/src/glasses.inc"
 namespace harness {
 using namespace shadesUp;
@@ -495,11 +519,11 @@ static const CaseHair69 styles[]={
 
 using namespace shadePose;
 void resetPlugin(){
-    photoGate76={};photoHold76=false;
+    motion710={};photoGate76={};photoHold76=false;scene78=false;
     companion75={};mock::otherOn=false;
     loaded=false;pending64=want64=-1;live={};settings={};editor={};
     prefs[0]=prefs[1]={};high64[0]=high64[1]=true;
-    lastUser=-10;next64=waitUntil64=0;gestureEnabled67=true;stable69={};
+    lastUser=-10;next64=waitUntil64=0;gestureEnabled67=true;
 }
 void init(int id,double hz){
     mock::dual=mock::switching=false;mock::otherCalls=mock::otherWrites=0;
@@ -524,6 +548,62 @@ void external(const std::string& k,const std::string& v){
     util::Ini disk;disk.load(fitFile());disk.seti("format",1);disk.set(k,v);
     util::disk[fitFile()]=disk.kv;
 }
+void catalogTests79(){
+    size_t regular=0,extra=0;
+    for(const auto& c:kItems){
+        CHECK(eyewear79(c.id)==(c.cat==20&&c.parts==20));
+        if(c.cat==20)++regular;
+    }
+    for(const auto& c:kExtras){
+        CHECK(eyewear79(c.item)==(c.cat==20&&c.kind==kExtraKit));
+        if(c.cat==20)++extra;
+    }
+    CHECK(regular==333&&extra==251&&!eyewear79(0));
+    auto pick=[](std::vector<metaped::Worn> list)->uint32_t{
+        View v;resolve79(v,list);v.gear.finish();
+        return !v.hat&&primary64(v.eyes)?v.eyes.front().item:0u;
+    };
+    constexpr uint32_t a=0x30860462u,b=0x59EEAAB9u,unknown=0xDEAD0410u,slot=0xD49A5421u;
+    for(const auto& c:kItems)if(c.cat==20)CHECK(pick({{c.id,unknown}})==c.id);
+    for(const auto& c:kExtras)if(c.cat==20)CHECK(pick({{c.item,0}})==c.item);
+    CHECK(!pick({})); CHECK(!pick({{0,slot},{12345,unknown}}));
+    CHECK(!pick({{a,unknown},{b,unknown}})); CHECK(!pick({{a,slot},{b,slot}}));
+    CHECK(!pick({{a,0x864B03AEu}})); CHECK(!pick({{a,0x83258230u}}));
+    CHECK(!pick({{a,unknown},{b,0x9925C067u}}));
+    CHECK(pick({{a,unknown},{a,0}})==a);
+    CHECK(pick({{0,slot},{b,unknown}})==b);
+    CHECK(pick({{a,unknown},{b,slot}})==b);
+    CHECK(pick({{b,unknown},{111,slot}})==111);
+    metaped::Worn wrong{a,unknown};wrong.keyAt=1;wrong.key.lo=b;
+    CHECK(!pick({wrong}));wrong.key.lo=a;CHECK(pick({wrong})==a);
+    for(double hz:{24.,30.,60.,120.,165.}){
+        // Jason's Black Square Shades, observed 2026-12-16. The old pair
+        // must not control the new one before a new manual request.
+        init(79,hz);w.scalp=0xB54C9127u;
+        raiseNow();CHECK(prefs[1].item==a);
+        w.glass=0x3E2AB6EFu;w.rawCat79=0xAA762282u;
+        w.hasDelivered=false;play(Pos::nose,1.);
+        CHECK(!live.acquired&&prefs[1].item==a);
+        CHECK(!lens(w.rawCat79)&&!pick({{12345,w.rawCat79}}));
+        raiseNow();CHECK(live.item==w.glass&&prefs[1].item==w.glass);
+        // A mount still on the forehead must agree with the raised rig.
+        // Stale, contradictory bone and mount inputs must not move the frame.
+        resetPlugin();play(Pos::nose,2.5);
+        CHECK(!live.acquired&&prefs[1].item==w.glass&&high64[1]);
+        play(Pos::high,1.6);
+        CHECK(live.acquired&&live.item==w.glass&&prefs[1].item==w.glass);
+        resetPlugin();w.hasDelivered=false;play(Pos::nose,2.5);
+        CHECK(live.acquired&&live.item==w.glass&&prefs[1].item==w.glass&&high64[1]);
+        init(79,hz);w.glass=b;w.rawCat79=unknown;w.scalp=0xB54C9127;
+        raiseNow();CHECK(live.item==b&&prefs[1].item==b);
+        play(Pos::absent,1.);key();CHECK(!live.acquired&&pending64==-1);
+        init(79,hz);w.glass=a;w.rawCat79=0;w.hat=true;
+        play(Pos::nose,.3);key();CHECK(!live.acquired&&pending64==-1);
+        init(79,hz);w.glass=b;w.rawCat79=unknown;w.frame=false;
+        play(Pos::nose,.3);key();play(Pos::nose,4.);CHECK(!live.acquired&&!w.saves);
+    }
+    puts("PASS R7.9: all 333 + 251 eyewear IDs, non-glasses, conflicting keys, slot priority, real mount required, 5 rates (mock).");
+}
 void userTests(double hz){
     init(1,hz);ui::Menu m;rows(m);
     CHECK(m.items.size()==8&&m.items[5].noSave&&m.items[6].noSave&&m.items[7].noSave);
@@ -534,13 +614,7 @@ void userTests(double hz){
     const auto braids=0x1037C777u,academy=0xB54C9127u;
     const std::string a="jason_1037C777",b="jason_B54C9127",c="lucia_1037C777";
     m.adjust(5,1.0f);CHECK(!w.saves);
-    // Enter and custom bindings target the same stable wardrobe action.
-    CHECK(m.items[0].name=="Shades Up - Toggle glasses" && m.items[0].fn);
-    play(Pos::nose,.4);
-    m.items[0].fn();CHECK(pending64==w.lead);
-    play(Pos::high,2.3);
-    CHECK(live.acquired&&live.confirmed&&pending64==-1&&high64[w.lead]);
-    verify(1,0,0);
+    raiseNow();verify(1,0,0);
     auto low=live.pair.low;
     m.adjust(5,.5f);play(Pos::high,.5);verify(1,.5f,0);
     CHECK(millimetres(live.pair.low,low)<.0001f);
@@ -575,7 +649,7 @@ void userTests(double hz){
     saved=util::disk;w.hat=true;m.adjust(5,.5f);play(Pos::high,.8);CHECK(util::disk==saved&&!live.acquired);
     w.hat=false;w.twoHair=true;play(Pos::high,1.5);m.adjust(6,1);CHECK(util::disk==saved&&!live.acquired);
     w.twoHair=false;w.ambiguous=true;play(Pos::high,1.2);CHECK(!live.acquired);
-    w.ambiguous=false;w.outfit=0x12345678u;w.look=4;play(Pos::high,1.2);CHECK(!live.acquired);
+    w.ambiguous=false;w.outfit=0x12345678u;w.look=4;play(Pos::high,1.2);CHECK(live.confirmed&&util::disk==saved);
     w.look=-1;w.outfit=0;play(Pos::high,1.5);verify(1,0,0);
     m.items[2].fn();play(Pos::high,1);CHECK(!prefs[0].enabled&&!live.acquired);
     init(2,hz);w.vehicle=true;play(Pos::nose,.5);key();CHECK(live.rig.start67==0);play(Pos::high,1.2);verify(1,0,0);
@@ -785,8 +859,8 @@ void pair75(double hz){
     other.pos=Pos::absent;noPartner();other.pos=Pos::nose;
     // Returning a stale high local pose on a lowered skeleton must not be accepted.
     noPartner();other.hasDelivered=false;
-    other.glass++;noPartner();other.glass--;other.look=4;noPartner();other.look=-1;
-    other.outfit=0x11112222;noPartner();other.outfit=0;
+    other.glass++;noPartner();other.glass--;other.look=4;play(Pos::high,1.1);verifyOther(0,4,true);other.look=-1;
+    other.outfit=0x11112222;play(Pos::high,.7);verifyOther(0,4,true);other.outfit=0;
     other.twoHair=true;noPartner();other.twoHair=false;
     other.ambiguous=true;noPartner();other.ambiguous=false;
     mock::dual=false;noPartner();mock::dual=true;play(Pos::high,1.65);verifyOther(0,4,true);
@@ -855,16 +929,91 @@ void photo76(double hz){
     resume();w.deliver=other.deliver=true;play(Pos::nose,1);CHECK(!photoHold76&&live.confirmed);
     // A normal moving script camera never gets the photo exception.
     w.visible=false;play(Pos::nose,.7);
-    CHECK(!photoHold76&&!live.acquired&&!mock::otherOn&&util::disk==before);
+    CHECK(!photoHold76&&live.confirmed&&mock::otherOn&&util::disk==before);
+    CHECK(!w.story&&!other.story&&at68(w.delivered,low)&&at68(other.delivered,lu));
+    // R7.8 story cameras may keep the stored direction, never a gesture.
     start(761);freeze();w.cut=true;play(Pos::high,.5);
-    CHECK(!live.acquired&&!mock::otherOn&&!photoHold76);
+    CHECK(scene78&&!photoHold76&&live.confirmed&&mock::otherOn&&companion75.slot.confirmed);
+    CHECK(w.story&&other.story&&w.hold&&other.hold);
+    // A moving camera, no input and both mounts reset in the same frame.
+    start(7801);m.adjust(5,1.5f);play(Pos::high,1.2);
+    const auto profile=util::disk;
+    const auto upJason=w.delivered,upLucia=other.delivered;
+    w.visible=false;w.cinema=true;w.playing=false;w.cut=true;
+    w.delivered=w.pair.low;other.delivered=other.pair.low;other.pos=Pos::nose;
+    play(Pos::high,.35);key();m.adjust(5,3.0f);play(Pos::high,2.3);
+    CHECK(scene78&&!photoHold76&&live.confirmed&&companion75.slot.confirmed&&mock::otherOn);
+    CHECK(w.story&&other.story&&w.hold&&other.hold&&pending64<0);
+    CHECK(at68(w.delivered,upJason)&&at68(other.delivered,upLucia)&&profile==util::disk);
+    // A fade or switch removes the old grants. Resume with a new wardrobe
+    // context only on the same identified leads and same pair.
+    w.faded=true;play(Pos::high,.5);CHECK(!live.acquired&&!mock::otherOn);
+    w.faded=false;mock::switching=true;play(Pos::high,.45);CHECK(!live.acquired&&!mock::otherOn);
+    mock::switching=false;w.look=42;other.look=24;w.outfit=other.outfit=0x18C0BEEFu;
+    w.hasDelivered=other.hasDelivered=false;play(Pos::nose,.5);play(Pos::high,1.6);
+    CHECK(live.confirmed&&companion75.slot.confirmed&&mock::otherOn&&w.story&&other.story);
+    CHECK(at68(w.delivered,upJason)&&at68(other.delivered,upLucia)&&profile==util::disk);
+    w.cut=false;w.cinema=false;resume();play(Pos::high,.8);
+    CHECK(!scene78&&!photoHold76&&live.confirmed&&companion75.slot.confirmed&&mock::otherOn&&profile==util::disk);
+    w.look=other.look=-1;w.outfit=0xB54C9127;other.outfit=0;play(Pos::high,2);
+    CHECK(live.confirmed&&companion75.slot.confirmed&&!w.story&&!other.story&&profile==util::disk);
+    // Partner wears a temporary story outfit, then the photo camera takes over.
+    start(7806);freeze();w.cut=true;other.look=26;play(Pos::high,1.5);
+    CHECK(mock::otherOn&&companion75.slot.confirmed&&live.confirmed);
+    w.cut=false;play(Pos::high,.75);
+    CHECK(!scene78&&photoHold76&&photoGate76.mask==3&&mock::otherOn&&live.confirmed);
+    // The persistent actor index can briefly point both slots at the same ped.
+    start(7807);freeze();w.cut=true;other.actor=w.actor;play(Pos::high,.5);
+    CHECK(!live.acquired&&!mock::otherOn);
+    other.actor=23;play(Pos::high,1.5);CHECK(live.confirmed&&companion75.slot.confirmed);
+    // Either participant may remove/change their pair or cover their face.
+    start(7802);freeze();w.cut=true;play(Pos::high,.55);
+    play(Pos::absent,.5);CHECK(!live.acquired&&mock::otherOn);
+    other.hat=true;play(Pos::high,1.4);CHECK(live.confirmed&&!mock::otherOn);
+    other.hat=false;w.hat=true;play(Pos::high,1.3);CHECK(!live.acquired&&mock::otherOn);
+    w.hat=false;other.glass++;play(Pos::high,1.3);CHECK(live.confirmed&&!mock::otherOn);
+    w.glass++;other.glass--;play(Pos::high,1.3);CHECK(!live.acquired&&mock::otherOn);
+    w.glass--;w.badId=true;play(Pos::high,.55);CHECK(!live.acquired&&!mock::otherOn);
+    w.badId=false;other.badId=true;play(Pos::high,1.3);CHECK(live.confirmed&&!mock::otherOn);
+    other.badId=false;play(Pos::high,1.4);CHECK(live.confirmed&&companion75.slot.confirmed);
+    // Scene interrupts an operation. No pending choice may be committed.
+    start(7803);const auto previous=util::disk;key();CHECK(pending64==1);
+    freeze();w.cut=true;play(Pos::high,1.8);
+    CHECK(scene78&&pending64<0&&!live.rig.start67&&live.confirmed&&high64[1]&&util::disk==previous);
+    allOff64();play(Pos::high,1.6);CHECK(!live.acquired&&!mock::otherOn);
+    // Independent directions and a change of controlled protagonist.
+    start(7804);key();play(Pos::nose,2.3);CHECK(!high64[1]&&high64[0]);
+    const auto choice=util::disk;const auto lowered=w.delivered;
+    freeze();w.cut=true;w.delivered=w.pair.high;other.delivered=other.pair.low;
+    play(Pos::nose,2.4);
+    CHECK(!live.verifiedRaised&&companion75.slot.verifiedRaised&&live.confirmed&&companion75.slot.confirmed);
+    CHECK(at68(w.delivered,lowered)&&at68(other.delivered,upLucia)&&choice==util::disk);
+    const double elapsed=w.time;std::swap(w,other);w.time=elapsed;
+    freeze();w.cut=true;w.delivered=w.pair.low;other.delivered=other.pair.high;
+    // Initially geometry and mount contradict each other. Wait for stable
+    // input rather than adopting either ambiguous endpoint.
+    play(Pos::high,.45);CHECK(!live.acquired&&!mock::otherOn);
+    other.pos=Pos::high;play(Pos::nose,.35);play(Pos::high,2.2);
+    CHECK(live.lead==0&&live.confirmed&&companion75.slot.lead==1&&companion75.slot.confirmed);
+    CHECK(at68(other.delivered,lowered)&&at68(w.delivered,upLucia)&&choice==util::disk);
+    w.cut=false;play(Pos::high,1);stillBoth();CHECK(!scene78&&!w.story&&!other.story);
+    w.cut=true;play(Pos::high,.55);CHECK(!photoHold76&&scene78&&w.story&&other.story);
+    w.cut=false;resume();play(Pos::high,1.5);CHECK(live.confirmed&&mock::otherOn&&!scene78&&!photoHold76);
+    // No expired pause grants across loss of confirmation or native query.
+    start(7805);freeze();w.cut=true;play(Pos::high,.7);
+    w.deliver=other.deliver=false;play(Pos::high,7);
+    CHECK(!live.confirmed&&!companion75.slot.confirmed&&!w.hold&&!other.hold);
+    w.deliver=other.deliver=true;play(Pos::high,2.4);
+    CHECK(live.confirmed&&companion75.slot.confirmed&&w.hold&&other.hold);
+    w.sdk=false;play(Pos::high,.45);CHECK(!scene78&&!live.acquired&&!mock::otherOn);
+    std::printf("R7.8 story camera and dual mount checks passed at %.0f Hz\n",hz);
     start(762);freeze();w.cinema=true;play(Pos::high,.5);
-    CHECK(!live.acquired&&!mock::otherOn&&!photoHold76);
+    stillBoth();CHECK(!w.story&&!other.story);
     start(763);freeze();play(Pos::high,.4);stillBoth();w.faded=true;play(Pos::nose,.4);
     CHECK(!live.acquired&&!mock::otherOn);
     start(764);freeze();play(Pos::high,.4);mock::switching=true;play(Pos::nose,.4);
     CHECK(!live.acquired&&!mock::otherOn);
-    // Mismatches must only release the affected actor. No re-binding while paused.
+    // Keep each subject independent. A rebuilt rig is eligible only for the same player and selected pair.
     for(int n=0;n<9;++n){
         start(770+n);freeze();play(Pos::high,.5);stillBoth();
         const auto file=util::disk;
@@ -879,12 +1028,15 @@ void photo76(double hz){
             case 7:w.actor++;break;
             case 8:w.enable=false;break;
         }
-        play(Pos::high,.5);CHECK(!live.acquired&&mock::otherOn&&util::disk==file);
-        w.hat=false;w.enable=true;play(Pos::high,.6);CHECK(!live.acquired);
+        play(Pos::high,.75);
+        CHECK(live.acquired==(n==2||n==4||n==6)&&mock::otherOn&&util::disk==file);
+        w.hat=false;w.enable=true;play(Pos::high,.85);
+        CHECK(live.acquired==(n==0||n==2||n==4||n==6||n==8));
+        CHECK(mock::otherOn&&util::disk==file);
     }
     start(780);freeze();play(Pos::high,.6);stillBoth();
     other.hat=true;play(Pos::high,.7);CHECK(live.acquired&&!mock::otherOn);
-    other.hat=false;play(Pos::high,.8);CHECK(!mock::otherOn);
+    other.hat=false;play(Pos::high,.8);stillBoth();
     resume();play(Pos::high,2);CHECK(mock::otherOn&&companion75.slot.confirmed);
     const double t=w.time;std::swap(w,other);w.time=t;
     w.hasDelivered=other.hasDelivered=false;play(Pos::high,2);
@@ -892,9 +1044,94 @@ void photo76(double hz){
     freeze();play(Pos::high,2);stillBoth();
     allOff64();play(Pos::high,.4);CHECK(!live.acquired&&!mock::otherOn&&!prefs[0].enabled&&!prefs[1].enabled);
     start(781);key();CHECK(pending64>=0);
-    freeze();play(Pos::high,.7);CHECK(!live.acquired&&!live.rig.start67&&pending64<0&&high64[1]);
+    freeze();play(Pos::high,.7);CHECK(live.confirmed&&!live.rig.start67&&pending64<0&&high64[1]);
+    CHECK(photoHold76&&at68(w.delivered,live.verifiedAim.high));
     start(782);freeze();w.sdk=false;play(Pos::high,.4);CHECK(!live.acquired&&!mock::otherOn);
     // Loss of control can precede the camera transition by one sample.
+    // R7.10: non-story cameras, disabled player control and body animations.
+    // The game may reset both mounts in either direction at any transition.
+    start(7100);
+    key();play(Pos::nose,2.4);CHECK(!high64[1]&&high64[0]);
+    const auto lockFile=util::disk;
+    const auto onNose=w.delivered,onHead=other.delivered;
+    auto movingBoth=[&](unsigned mode){
+        w.delivered=w.pair.high;other.delivered=other.pair.low;
+        other.pos=Pos::nose;play(Pos::nose,.6);
+        CHECK(motion710.mode==mode&&!scene78&&!photoHold76);
+        CHECK(live.confirmed&&companion75.slot.confirmed&&mock::otherOn);
+        CHECK(!w.story&&!other.story&&!live.rig.start67&&pending64<0);
+        CHECK(at68(w.delivered,onNose)&&at68(other.delivered,onHead)&&util::disk==lockFile);
+    };
+    w.cinema=true;movingBoth(1);key();movingBoth(1);
+    w.visible=false;movingBoth(1);
+    w.cinema=false;movingBoth(2);
+    w.visible=true;w.playing=false;movingBoth(3);
+    w.playing=true;w.ragdoll710=true;movingBoth(4);key();movingBoth(4);
+    w.ragdoll710=false;w.swim710=true;movingBoth(4);
+    w.swim710=false;w.dive710=true;movingBoth(4);
+    w.dive710=false;w.visible=false;w.cinema=true;
+    for(int pass=0;pass<5;++pass){
+        movingBoth(1);resume();w.cinema=false;play(Pos::nose,.45);
+        CHECK(live.confirmed&&mock::otherOn&&!motion710.mode);
+        w.visible=false;w.cinema=true;
+    }
+    freeze();play(Pos::nose,.6);stillBoth();resume();movingBoth(1);
+    w.cut=true;play(Pos::nose,.7);CHECK(scene78&&w.story&&other.story);
+    w.cut=false;movingBoth(1);
+    w.faded=true;play(Pos::nose,.4);CHECK(!live.acquired&&!mock::otherOn);
+    w.faded=false;play(Pos::nose,1.5);movingBoth(1);
+    mock::switching=true;play(Pos::nose,.55);CHECK(!live.acquired&&!mock::otherOn);
+    mock::switching=false;play(Pos::nose,1.45);movingBoth(1);
+    w.hat=true;play(Pos::nose,.6);CHECK(!live.acquired&&mock::otherOn);
+    w.hat=false;play(Pos::nose,1.6);movingBoth(1);
+    other.glass++;play(Pos::nose,.5);CHECK(live.acquired&&!mock::otherOn);
+    other.glass--;play(Pos::nose,1.5);movingBoth(1);
+    play(Pos::absent,.5);CHECK(!live.acquired&&mock::otherOn);
+    play(Pos::nose,1.4);movingBoth(1);
+    w.badId=true;play(Pos::nose,.5);CHECK(!live.acquired&&!mock::otherOn);
+    CHECK(util::disk==lockFile);
+    // Actual black Square Shades on the player. Interrupt a manual toggle,
+    // retain the SAVED raised choice, then re-acquire during a camera.
+    init(7101,hz);w.glass=0x3E2AB6EFu;w.rawCat79=0xAA762282u;w.scalp=0xB54C9127u;
+    raiseNow();const auto high=w.delivered;const auto profile710=util::disk;
+    key();CHECK(pending64==1);w.visible=false;w.cinema=true;w.playing=false;
+    w.hasDelivered=false;play(Pos::nose,.24);play(Pos::high,1.1);
+    CHECK(live.confirmed&&pending64<0&&!live.rig.start67&&at68(w.delivered,high)&&!w.story);
+    w.glass++;play(Pos::high,.5);CHECK(!live.acquired);
+    w.glass--;w.hasDelivered=false;play(Pos::nose,.24);play(Pos::high,1.1);
+    CHECK(live.confirmed&&at68(w.delivered,high)&&util::disk==profile710);
+    std::printf("PASS R7.10 motion lock and camera transitions at %.0f Hz\n",hz);
+    // Same pair during look churn, swapping to a separate wardrobe item,
+    // returning to the selected pair, companion-only activity, and a direct
+    // transition out of a cinematic. No input, new gestures or profile writes.
+    start(7110);
+    const auto before711=util::disk;const auto selected711=w.delivered;
+    for(int n=0;n<24;++n){
+        w.outfit=0xCAFE0000u+n;w.look=10+n;
+        other.look=100+n;other.outfit=0xFEED0000u+n;
+        other.ragdoll710=(n%3==1);other.swim710=(n%3==2);
+        w.cinema=n>=6&&n<13;w.cut=n>=12&&n<17;w.visible=n<3||n>=15;
+        w.playing=n<8||n>=16;
+        w.delivered=w.pair.low;other.delivered=other.pair.low;
+        play(Pos::high,.26);
+        CHECK(live.confirmed&&companion75.slot.confirmed&&mock::otherOn);
+        CHECK(!live.rig.start67&&at68(w.delivered,selected711)&&util::disk==before711);
+    }
+    w.glass=0x3E2AB6EFu;w.rawCat79=0xAA762282u;w.cut=true;
+    play(Pos::nose,.65);CHECK(!live.acquired&&mock::otherOn&&util::disk==before711);
+    w.glass=0x30860462u;w.rawCat79=0xD49A5421u;w.hasDelivered=false;
+    play(Pos::nose,.18);play(Pos::high,1.05);
+    CHECK(live.confirmed&&live.item==0x30860462u&&at68(w.delivered,selected711));
+    w.cut=false;freeze();play(Pos::high,.7);stillBoth();
+    w.glass=0x3E2AB6EFu;w.rawCat79=0xAA762282u;
+    play(Pos::high,.5);CHECK(!live.acquired&&mock::otherOn);
+    w.glass=0x30860462u;w.rawCat79=0xD49A5421u;play(Pos::high,1.1);stillBoth();
+    CHECK(util::disk==before711);
+    // An animation reset cannot invert the meaning of the next manual key.
+    resume();play(Pos::high,.9);w.pos=Pos::nose;w.delivered=w.pair.low;
+    key();CHECK(pending64==1&&want64==0&&!live.rig.start67);
+    play(Pos::nose,1.1);CHECK(!high64[1]&&live.confirmed&&high64[0]);
+    std::printf("PASS R7.11 selected pair only, wardrobe changes, cut to photo, return and toggle at %.0f Hz\n",hz);
     start(783);w.frozen=true;w.playing=false;play(Pos::high,.55);stillBoth();
     w.visible=false;play(Pos::high,.55);stillBoth();
     // When all script updates stop and the game clock advances on resume,
@@ -932,6 +1169,7 @@ void allStyles(){
 }
 }
 int main(){
+    harness::catalogTests79();
     for(double hz:{24.,30.,60.,120.,165.})harness::userTests(hz);
     for(double hz:{24.,30.,60.,120.,165.})harness::lucia74(hz);
     puts("PASS Lucia real endpoints, independent actor presets, raised reload, resets, opposite bounds, switch, different frame, same hairstyle. Mock game.");

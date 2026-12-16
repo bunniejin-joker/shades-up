@@ -49,7 +49,7 @@
      }
      if (!wait) return;
      for (HookSite& s : g_sites)
-@@ -1404,12 +1427,106 @@
+@@ -1404,12 +1427,110 @@
  
  // ---- the callbacks the stubs call --------------------------------------------------------------
  std::atomic<int> g_poseFault{0};  // 1: a fault inside the pose callback switched the pose features off
@@ -71,6 +71,7 @@
 +SRWLOCK lensGuard=SRWLOCK_INIT;
 +std::atomic<unsigned long> countPublish{0},countBusy{0},countAll{0},countOwner{0},countExpired{0},countMismatch{0},countSecond{0};
 +std::atomic<ULONGLONG> lastPrimary[2]{};
++std::atomic<unsigned long> lateCorrected710{0};
 +std::atomic<unsigned> lensOn{0},lensEpoch[2]{};
 +std::atomic<unsigned long> lensCalls[2]{},lensApplied[2]{};
 +void releaseLens(int slot){
@@ -111,13 +112,15 @@
 +        // fresh VISE observation of THIS entity in the SAME pause.
 +        ++stillAttempts;
 +        if(pass.rig.start67||!pass.rig.photoReady){++stillIneligible;++countExpired;return;}
-+        if(!photoClock::permit(stillClock.get(),pass.actor,channel==1,pass.until,t)){
++        if(!photoClock::permit(stillClock.get(),pass.actor,channel==1,pass.until,t,pass.rig.inScene78)){
 +            ++countExpired;return;
 +        }
 +        ++stillPassed;
 +    }
 +    if(afterJob){
-+        if(t-lastPrimary[channel].load(std::memory_order_relaxed)<160)return;
++        // The animation job can restore the factory point after our first
++        // pass. Recheck static mounts. Never run a second hand sweep.
++        if(pass.rig.start67&&t-lastPrimary[channel].load(std::memory_order_relaxed)<160)return;
 +        ++countSecond;
 +    }else ++countOwner;
 +    const uintptr_t buf=*reinterpret_cast<uintptr_t*>(skel);
@@ -143,6 +146,7 @@
 +    reinterpret_cast<UpdateFn>(g_base+kSkelUpdate)(skel);
 +    lensApplied[channel].fetch_add(1,std::memory_order_relaxed);
 +    if(suspended)++stillApplied[channel];
++    if(afterJob&&!pass.rig.start67)++lateCorrected710;
 +}
 +
 +
@@ -156,7 +160,7 @@
      } __except (EXCEPTION_EXECUTE_HANDLER) {
          g_face.live.store(nullptr);
          g_bounce.live.store(nullptr);
-@@ -1429,6 +1546,8 @@
+@@ -1429,6 +1550,8 @@
  void poseJobCallback(uintptr_t job) {
      __try {
          hlPoseJob(job);
@@ -165,7 +169,7 @@
      } __except (EXCEPTION_EXECUTE_HANDLER) {
          g_hlOff.store(0);
          g_poseFault.store(1);
-@@ -1567,7 +1686,7 @@
+@@ -1567,7 +1690,7 @@
      const float own = sh.own > 0 ? sh.own : 1.f;
      const float onPed = sizeNow(ped);
      const float hipShare = sh.stand && onPed > 0 ? std::max(0.f, onPed / own - 1.f) : 0.f;
@@ -174,7 +178,7 @@
      if (!need) {
          if (g_face.live.load() || g_bounce.live.load() || g_fit.live.load() || g_hlOff.load() != 0) {
              g_face.live.store(nullptr);
-@@ -1596,7 +1715,8 @@
+@@ -1596,7 +1719,8 @@
          attach(H_POSE, &poseCallback);
          g_poseOk = true;
      }
@@ -184,7 +188,7 @@
          g_hipJobs = true;  // tried once
          std::string why = installHook(H_COPY);
          if (why.empty()) why = installHook(H_POSEJOB);
-@@ -1675,7 +1795,7 @@
+@@ -1675,7 +1799,7 @@
          util::toast("Body Shape: face, fit and bounce switched off after a fault (ViceHook.log)");
      }
      // Nothing set for either character and nothing of ours on the game: nothing to do (not even asking who is played).
@@ -193,7 +197,7 @@
          !g_fit.live.load() && g_hlOff.load() == 0)
          return;
      const int who = playedWho();
-@@ -1786,6 +1906,7 @@
+@@ -1786,6 +1910,7 @@
  }
  
  void shutdown(bool processExit) {
@@ -201,7 +205,7 @@
  #if defined(_WIN32) && defined(_MSC_VER)
      // DllMain: no game calls. The stubs stay (they're never freed); only our callbacks go, once no thread is inside
      // them. When the whole game is exiting its other threads are gone already: nothing to wait for.
-@@ -2012,4 +2133,173 @@
+@@ -2012,4 +2137,178 @@
      return g_root;
  }
  
@@ -275,6 +279,7 @@
 +    if(!check()||!g_poseWhy.empty()||g_coreFault.load()||g_poseFault.load()||!shadePose::validMotion(p))return false;
 +    Skel sk;
 +    if(channel==1&&(subject==game::me()||rig.start67))return false;
++    if(channel==0&&rig.inScene78&&subject!=game::me())return false;
 +    if(!openSkel(metaped::pedObject(subject),sk)||!lensRig(sk,rig))return false;
 +    if(channel==1){
 +        Skel main;
@@ -282,7 +287,7 @@
 +    }
 +    if(g_poseOk)refreshGlassesCallbacks();
 +    const auto stamp67=GetTickCount64();
-+    if(stillClock.connect(stamp67))util::log("Shades Up Photo clock attached (0.1.0-beta.1)");
++    if(stillClock.connect(stamp67))util::log("Shades Up Photo clock attached (0.1.0-beta.2)");
 +    const bool active67=rig.start67&&stamp67>=rig.start67&&stamp67-rig.start67<reach67::duration;
 +    const auto arm=active67?bind67(sk,rig):Arm67{};
 +    AcquireSRWLockExclusive(&lensGuard);
@@ -327,12 +332,16 @@
 +    util::log("Shades Up Photo frames source=%d attempts=%lu ineligible=%lu authorized=%lu applied=%lu/%lu",
 +        int(stillClock.page.load()!=nullptr),stillAttempts.exchange(0),stillIneligible.exchange(0),stillPassed.exchange(0),
 +        stillApplied[0].exchange(0),stillApplied[1].exchange(0));
++    util::log("Shades Up post-animation corrections=%lu",lateCorrected710.exchange(0));
 +    util::log("Shades Up frames: active=%d publish=%lu all=%lu owner=%lu after=%lu busy=%lu expired=%lu metadata=%lu",
 +        mine,countPublish.exchange(0),countAll.exchange(0),countOwner.exchange(0),
 +        countSecond.exchange(0),countBusy.exchange(0),countExpired.exchange(0),countMismatch.exchange(0));
 +#endif
 +}
 +bool enable64(const Pair63& c,const Rig64& rig){return bodyshape::publishLens(game::me(),0,c,rig);}
++bool enableScenePrimary(const Ped& subject,const Pair63& c,const Rig64& rig){
++    return rig.inScene78&&!rig.start67&&subject==game::me()&&bodyshape::publishLens(subject,0,c,rig);
++}
 +bool enablePartner(const Ped& subject,const Pair63& c,const Rig64& rig){
 +    return bodyshape::publishLens(subject,1,c,rig);
 +}
@@ -459,7 +468,7 @@
      };
  
      ui::get(about)
-+        .info("Shades Up", "Created and play-tested by JokerXue. AI coding by Iris (ChatGPT). Based on Kerosene by ACDevkit and contributors. Windows PC only.", [] { return std::string("0.1.0-beta.1"); })
++        .info("Shades Up", "Created and play-tested by JokerXue. AI coding by Iris (ChatGPT). Based on Kerosene by ACDevkit and contributors. Windows PC only.", [] { return std::string("0.1.0-beta.2"); })
          .info("Kerosene", "A story-mode menu for GTA VI, built on the ViceHook SDK.", [] { return std::string("v" KEROSENE_VERSION_STRING); })
          .info("Target", "", [] { return std::string(KEROSENE_GAME_BUILD_STR); })
          .info("ViceHook", "Script hook, overlay and spawn calls: github.com/0x000NULL/vicehook (MIT).")
@@ -470,7 +479,7 @@
  #define KEROSENE_VERSION_PATCH  1
  #define KEROSENE_VERSION_TAG    "alpha"          // "alpha", "beta", "rc1", "" for a release
 -#define KEROSENE_VERSION_STRING "0.11.1-alpha"
-+#define KEROSENE_VERSION_STRING "0.11.1-alpha+ShadesUp.0.1.0-beta.1"
++#define KEROSENE_VERSION_STRING "0.11.1-alpha+ShadesUp.0.1.0-beta.2"
  
  // The one game build every address-free native id in this plugin was checked against.
  #define KEROSENE_GAME_BUILD     1794606036u      // Xbox Series 1.0.2.1 (game_scarlett_master.exe PE timestamp)

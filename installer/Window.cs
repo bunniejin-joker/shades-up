@@ -11,6 +11,8 @@ using System.Reflection;
 [assembly: AssemblyCompany("JokerXue")]
 [assembly: AssemblyCopyright("2026 JokerXue. AI coding assistance by Iris (ChatGPT).")]
 [assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyFileVersion("0.1.0.2")]
+[assembly: AssemblyInformationalVersion(ShadesUp.Release.Version)]
 
 namespace ShadesUp {
     sealed class Setup : Form {
@@ -93,7 +95,7 @@ namespace ShadesUp {
         string T(string english,string chinese) { return zh ? chinese : english; }
         void Choose() {
             using (var dialog = new OpenFileDialog()) {
-                dialog.Title = T("Select the existing Kerosene.asi under mods", "选择原版 mods 目录中的 Kerosene.asi");
+                dialog.Title = T("Select the existing Kerosene.asi under mods", "选择 mods 目录中现有的 Kerosene.asi");
                 dialog.Filter = "Kerosene.asi|Kerosene.asi";
                 dialog.CheckFileExists = true;
                 dialog.RestoreDirectory = true;
@@ -106,8 +108,8 @@ namespace ShadesUp {
         internal void RefreshText() {
             language.Text = T("简体中文","English");
             title.Text = T("Choose your existing Kerosene.asi", "选择已安装的 Kerosene.asi");
-            note.Text = T("Close the game first. Select the file in the mods folder next to vodka.exe.\nRequires Kerosene 0.11.1-alpha from the larp package.",
-                          "请先退出游戏。在 vodka.exe 所在目录打开 mods 文件夹，选择原有的插件。\n需要先安装 Kerosene 0.11.1-alpha 的 larp 版。");
+            note.Text = T("Close the game first. Select the file in the mods folder next to vodka.exe.\nSupports Kerosene 0.11.1-alpha (larp) and Shades Up Beta 1.",
+                          "请先退出游戏。在 vodka.exe 所在目录打开 mods 文件夹，选择原有的插件。\n支持 Kerosene 0.11.1-alpha 的 larp 版及 Shades Up Beta 1。");
             location.Text = Selected.Length == 0 ? @"…\mods\Kerosene.asi" :
                 Selected.Length <= 48 ? Selected : "…" + Selected.Substring(Selected.Length-47);
             browse.Text = T("Browse…", "选择文件…");
@@ -142,7 +144,7 @@ namespace ShadesUp {
                         ? T("Earlier beta and original backup verified", "已核对旧版 Beta 和原版备份")
                         : T("Original Kerosene and ViceHook verified", "已核对原版 Kerosene 和 ViceHook");
                     details.Text = (Files.WithPhoto(mode.Value)
-                        ? T("VISE detected. Setup will add plugins\\ShadesUpPhoto.asi.\n", "检测到 VISE，会添加 plugins\\ShadesUpPhoto.asi。\n")
+                        ? T("Setup will install or update plugins\\ShadesUpPhoto.asi.\n", "将安装或更新 plugins\\ShadesUpPhoto.asi。\n")
                         : T("No VISE detected. Glasses controls only, without the Photo Mode fix.\n", "未检测到 VISE。可以推镜，暂不安装拍照修复。\n"))
                         + T("Backup in mods / ", "mods 内的备份文件  ") + Files.BackupName;
                     break;
@@ -195,7 +197,7 @@ namespace ShadesUp {
                 : Files.Install(expected) ? T("Back up and replace this file?", "备份并替换这个文件？")
                 : T("Restore the original plugin here?", "将这里的插件还原成原版？");
             if (Files.WithPhoto(expected)) question += Files.Install(expected)
-                ? T("\nAlso install plugins\\ShadesUpPhoto.asi.", "\n同时安装 plugins\\ShadesUpPhoto.asi。")
+                ? T("\nAlso install or update plugins\\ShadesUpPhoto.asi.", "\n同时安装或更新 plugins\\ShadesUpPhoto.asi。")
                 : T("\nAlso remove the verified Photo Mode helper if present.", "\n同时移除本工具安装的拍照插件（如存在）。");
             if (MessageBox.Show(this, question + "\n\n" + Selected, "Shades Up", MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;

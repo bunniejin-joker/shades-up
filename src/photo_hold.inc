@@ -7,6 +7,15 @@ struct PhotoGate76 {
     bool haveSample=false, movingCamera=false, waiting=false;
     unsigned long primaryCalls=0, secondaryCalls=0;
     unsigned mask=0;
+    struct Subject {
+        Ped ped{};uint64_t model=0;
+        bool matches(int actor,bool other) const {
+            if(!model||actor<0||actor>1)return false;
+            const auto p=other?persistent75(actor):game::me();
+            return p==ped&&alive(p)&&persistent75(actor)==p&&persistent75(1-actor)!=p&&
+                   game::modelOf(p)==model&&bool(PED::IS_PED_MALE(p))==bool(actor);
+        }
+    } paused[2];
     static void resumeChecks(double now){
         if(live.confirmed){live.since=now;live.report=now+.30;live.calls=shadePose::calls();}
         auto& other=companion75.slot;
@@ -29,7 +38,8 @@ struct PhotoGate76 {
         View v;
         if(!read(v,false,secondary?actor:-1,true)||v.lead!=actor||v.p!=saved.ped||
            v.model!=saved.model||v.eyes.front().item!=saved.item||
-           !v.gear.same(saved.gear)||!v.context.sameAs(saved.context))return false;
+           !v.gear.same(saved.gear)||!paused[actor].matches(actor,secondary))return false;
+        saved.context=v.context;
         if(!publish)return true;
         // Use the existing publisher and lifetime. It revalidates the rig,
         // target skeleton and ownership. No pose writes on the UI thread.
@@ -45,6 +55,19 @@ struct PhotoGate76 {
         const bool ok=other?shadePose::observePartner(s.ped,f):shadePose::observe(f);
         if(!ok||!f.mounted||!hair65::sameRig(shadePose::match64(f),s.rig))return -1;
         return shadePose::at68(f.mount,s.verifiedAim.high)?1:0;
+    }
+    bool maintain(double now,int actor,bool other,bool publish){
+        auto& saved=other?companion75.slot:live;
+        if(keep(saved,actor,other,publish))return true;
+        // Never acquire a stranger on a frozen frame. A previously checked
+        // subject may recover its exact selected pair after a gear rebuild.
+        if(publish&&paused[actor].matches(actor,other)&&prefs[actor].enabled){
+            if(other)companion75.tick(now,false,true);
+            else primaryTick75(now,false,true);
+            return saved.acquired&&saved.confirmed&&prefs[actor].selected(saved.item);
+        }
+        if(other)companion75.release();else if(live.acquired)drop64();
+        return false;
     }
     bool update(double now,int lead){
         if(lead<0||lead>1||pending64>=0||live.rig.start67||
@@ -74,21 +97,27 @@ struct PhotoGate76 {
             leave(now);movingCamera=false;return false;
         }
         const bool cut=STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS()||CAM::IS_SCREEN_FADED_OUT()||
-            CAM::IS_CINEMATIC_CAM_RENDERING()||!game::nativeOk(0x5729033625EDA6F2ull)||
+            !game::nativeOk(0x5729033625EDA6F2ull)||
             // 1.0.2.1 maps this no-argument BOOL to the cutscene query.
             // The bundled SDK groups the unnamed wrapper under AUDIO.
             AUDIO::_0x5729033625EDA6F2();
         if(cut){
-            util::log("Shades Up photo skipped: cinematic, fade, switch or unavailable cutscene check");
+            util::log("Shades Up photo skipped: fade, switch or unavailable cutscene check");
             leave(now);releaseBoth75();movingCamera=true;
             next64=companion75.next=now+.09;return true;
         }
         // At entry the first sample can still include the last moving frame.
         // Recheck once inside the existing lease, without publishing anything.
-        const bool pre=!still&&(!gameplay||leavingControl)&&!waiting&&!movingCamera&&!photoHold76;
+        const bool pre=!still&&(!gameplay||leavingControl)&&!CAM::IS_CINEMATIC_CAM_RENDERING()&&
+                       !waiting&&!movingCamera&&!photoHold76;
         if(!still&&!pre){
-            if(waiting||photoHold76)util::log("Shades Up camera moving, yielding to game");
+            if(waiting||photoHold76)util::log("Shades Up camera moving, keeping selected mount");
             leave(now);movingCamera=true;return false;
+        }
+        if(!waiting&&!photoHold76){
+            paused[lead]=live.acquired?Subject{live.ped,live.model}:Subject{};
+            const auto& second=companion75.slot;
+            paused[1-lead]=second.acquired?Subject{second.ped,second.model}:Subject{};
         }
         waiting=pre;
         const bool entering=!pre&&!photoHold76;
@@ -99,10 +128,8 @@ struct PhotoGate76 {
                 int(gameplay),int(flat),int(zero),lead);
         }
         unsigned active=0;
-        if(keep(live,lead,false,!pre))active|=1u;
-        else if(live.acquired)drop64();
-        if(keep(companion75.slot,1-lead,true,!pre))active|=2u;
-        else companion75.release();
+        if(maintain(now,lead,false,!pre))active|=1u;
+        if(maintain(now,1-lead,true,!pre))active|=2u;
         if(!pre){
             if(entering||active!=mask)util::log("Shades Up photo hold primary=%d companion=%d",int(active&1u),int(active>>1));
             mask=active;

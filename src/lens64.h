@@ -6,6 +6,7 @@ struct Rig64{
     int root=-1,slot=-1,parent=-1,base=0,total=0,head=-1;
     bool raised=false,matched=false;
     uint64_t start67=0;
+    bool inScene78=false; // select a distinct continuous pause for a story scene
     bool photoReady=false; // static, verified choice; never set during a gesture
 };
 // Local transforms measured on the game's own eyewear mount in build 1.0.2.1.

@@ -4,7 +4,7 @@
 
 Want Jason or Lucia to keep their sunglasses up when they walk outside? With Shades Up, press **Num 5** to push the glasses onto your head. Press it again to bring them back down. Each character remembers their own choice, even when you switch and they’re standing next to each other.
 
-[**Download Beta 1 for Windows**](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.1) · [Website](https://bunniejin-joker.github.io/shades-up/) · [Install & restore](docs/Guide.md) · [FAQ](#faq) · [Credits](CREDITS.md)
+[**Download Beta 2 for Windows**](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.2) · [Website](https://bunniejin-joker.github.io/shades-up/) · [Install & restore](docs/Guide.md) · [FAQ](#faq) · [Credits](CREDITS.md)
 
 > **Before you install** — This free, unofficial mod is for **Vodka on Windows x64** with game data **1.0.2.1** and **Kerosene v0.11.1-alpha** (larp package). It replaces the Kerosene plugin. PS5, Xbox consoles and online play are unsupported.
 
@@ -14,13 +14,20 @@ Want Jason or Lucia to keep their sunglasses up when they walk outside? With Sha
   <em>Virtual photography by JokerXue</em>
 </p>
 
+## What’s new in Beta 2
+
+- **Jason’s black Square Shades now register.** If the usual eyewear check misses a pair, Shades Up checks the items the character is wearing against 584 eyewear IDs.
+- **Your chosen pair follows you through camera changes.** Beta 2 checks the frames again after animations and restores the saved position when possible. This covers cinematic cameras, cutscenes and temporary outfits. [Full changes](CHANGELOG.md)
+
+**Upgrading from Beta 1?** Close the game, extract the new Windows ZIP and open its `ShadesUp.exe`. Select `mods\Kerosene.asi` and choose **Update Shades Up** when offered. This keeps the original backup and your settings. [Manual upgrade and Photo Mode helper](docs/Guide.md#upgrade-from-beta-1)
+
 ## Quick start
 
 1. Install the **larp** ZIP from [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha) on Vodka. Check that **F4** opens Kerosene, then exit the game.
-2. Extract `Shades-Up-0.1.0-beta.1-Windows-PC.zip` outside the game folder. Open `ShadesUp.exe`, select `mods\Kerosene.asi` next to `vodka.exe` and choose **Back up and install Shades Up**. Close the game and use the same tool to restore the original later.
+2. Extract `Shades-Up-0.1.0-beta.2-Windows-PC.zip` outside the game folder. Open `ShadesUp.exe`, select `mods\Kerosene.asi` next to `vodka.exe` and choose **Back up and install Shades Up**. Close the game and use the same tool to restore the original later.
 3. Wear glasses, take off any hat or mask and close the menu. Turn Num Lock on and press **Num 5**. Give the gesture time to finish.
 
-The installer and plugins are unsigned. The [release page](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.1) includes a SHA-256 checksum. See the [manual installation guide](docs/Guide.md#restore-or-install-manually) if you prefer to copy the files yourself.
+The installer and plugins are unsigned. The [release page](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.2) includes a SHA-256 checksum. See the [manual installation guide](docs/Guide.md#restore-or-install-manually) if you prefer to copy the files yourself.
 
 ## FAQ
 
@@ -34,7 +41,7 @@ Open **F4 → Player → Wardrobe** and press Enter on **Raise or lower glasses*
 
 ### Will my glasses stay up when I switch between Jason and Lucia?
 
-Set each character’s position once. A nearby companion wearing their selected pair keeps that choice. After changing glasses, toggle the new pair. Hats, swimming and scripted outfits can temporarily pause the effect. Choose **Release glasses lock** in the wardrobe to return control to the game.
+Set each character’s position once. A nearby companion keeps that choice while wearing the selected pair. Try another pair and the mod leaves it alone. Put the original pair back on to resume, or toggle the new pair to select it instead. Hats or masks can pause the effect. Choose **Release glasses lock** in the wardrobe to return control to the game.
 
 ### How can I stop the frames clipping into hair or floating above it?
 
@@ -44,7 +51,7 @@ Raise the glasses, then scroll to the bottom of **Wardrobe**. Choose **Close** o
 
 The optional helper needs [VISE](https://github.com/letilav0/VISE). When setup detects `vise_core.dll`, it offers to add `plugins\ShadesUpPhoto.asi`. Restart the game and let the gesture finish, then wait about two seconds before entering the built-in Photo Mode. Regular controls work without VISE.
 
-JokerXue verified Jason’s raised glasses during and after Photo Mode in the development build. The downloadable beta passed offline and installer tests. In-game testing of that exact package is still pending. [Test scope and known limits](docs/Guide.md#compatibility-and-testing)
+JokerXue tested Jason’s black Square Shades in game and confirmed that his glasses stayed raised through Photo Mode in a development build. Beta 2 passed offline simulations. Testing the public ZIP in game is still pending. [Test scope and known limits](docs/Guide.md#compatibility-and-testing)
 
 ## My test PC
 

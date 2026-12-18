@@ -14,10 +14,19 @@ namespace ShadesUp {
         internal const string BackupName = "Kerosene.asi.shadesup-original.bak";
         internal const string PluginName = "Kerosene.asi";
 
-        // Allow only the two known Beta 1 builds and a verified stock backup.
+        // Accept only known public builds with a verified upstream backup.
         const string EarlyHash = "7ef87f7a31dc786acea058421b5dff2befa19eca7443345e3e2922ffd41099d7";
         internal const string Beta1Hash = "c579c0968aa5b15601d48b06f06d6528cf9c13f141ff2d117830c49478643de7";
         internal const string Beta1PhotoHash = "8ea1daa0da96b27de7640e85b7239051c900319698ea092d428ce349076d7379";
+        internal const string Beta2Hash = "b57dcec2c9bfac62d08545b78deef384ffe81e23ae38592cd98c034d00c891c8";
+        internal const string Beta2PhotoHash = "5bf2be41bf75985a6f6e1b53454effa47c3c03616a0a00cbcb98cc2e8a8f2805";
+        // Match the managed helper to the exact plugin being replaced. The earliest
+        // Beta 1 build had no helper. Never take ownership of a manual installation.
+        static string OldPhotoHash(string plugin) {
+            if (plugin == Beta1Hash) return Beta1PhotoHash;
+            if (plugin == Beta2Hash) return Beta2PhotoHash;
+            return null;
+        }
         internal const string PhotoName = "ShadesUpPhoto.asi";
         internal static string Receipt(string target) { return target + ".shadesup-photo.sha256"; }
         internal static bool WithPhoto(State state) {
@@ -100,7 +109,8 @@ namespace ShadesUp {
             if (Running(mods)) return State.Busy;
             var backup = Backup(target);
             var hash = Digest(target);
-            bool updating = hash == EarlyHash || hash == Beta1Hash;
+            string oldPhotoHash = OldPhotoHash(hash);
+            bool updating = hash == EarlyHash || oldPhotoHash != null;
             if (hash != Release.PluginHash && hash != StockHash && !updating) return State.Unknown;
             if (Link(Host(target))) return State.Unsafe;
             if (Directory.Exists(backup) || (File.Exists(backup) && (Link(backup) || Digest(backup) != StockHash)))
@@ -116,8 +126,8 @@ namespace ShadesUp {
                 return State.InstalledPhoto;
             }
             bool managed = Present(receipt);
-            if (managed && (hash != Beta1Hash || !OwnReceipt(receipt, Beta1PhotoHash) ||
-                UnsafeFolder(Plugins(target)) || (Present(Photo(target)) && !Matches(Photo(target), Beta1PhotoHash))))
+            if (managed && (oldPhotoHash == null || !OwnReceipt(receipt, oldPhotoHash) ||
+                UnsafeFolder(Plugins(target)) || (Present(Photo(target)) && !Matches(Photo(target), oldPhotoHash))))
                 return State.PhotoConflict;
             var hook = Path.Combine(mods, "ViceHook.dll");
             var data = Path.Combine(mods, "Kerosene");
@@ -148,7 +158,8 @@ namespace ShadesUp {
             var incoming = install ? payload : original;
             var wanted = install ? Release.PluginHash : StockHash;
             var before = Digest(target);
-            if (Upgrade(expected) ? (before != EarlyHash && before != Beta1Hash) :
+            string oldPhotoHash = OldPhotoHash(before);
+            if (Upgrade(expected) ? (before != EarlyHash && oldPhotoHash == null) :
                 before != (install ? StockHash : Release.PluginHash))
                 throw new IOException("Plugin changed after selection.");
             string temp = Path.Combine(Path.GetDirectoryName(target), ".shadesup-" + Guid.NewGuid().ToString("N"));
@@ -176,14 +187,14 @@ namespace ShadesUp {
                 if (photo && install) {
                     Directory.CreateDirectory(Plugins(target));
                     if (UnsafeFolder(Plugins(target))) throw new IOException("Invalid plugins folder.");
-                    if (expected == State.UpgradePhoto && before == Beta1Hash && Present(receipt)) {
+                    if (expected == State.UpgradePhoto && oldPhotoHash != null && Present(receipt)) {
                         File.Move(receipt, oldReceipt);
                         swappedReceipt = true;
-                        if (!OwnReceipt(oldReceipt, Beta1PhotoHash)) throw new IOException("Beta 1 receipt changed.");
+                        if (!OwnReceipt(oldReceipt, oldPhotoHash)) throw new IOException("Previous receipt changed.");
                         if (Present(helper)) {
                             File.Move(helper, oldHelper);
                             swappedHelper = true;
-                            if (!Matches(oldHelper, Beta1PhotoHash)) throw new IOException("Beta 1 helper changed.");
+                            if (!Matches(oldHelper, oldPhotoHash)) throw new IOException("Previous helper changed.");
                         }
                     }
                     File.Move(tempHelper, helper);

@@ -1,5 +1,23 @@
 # Changelog / 更新记录
 
+## [0.1.0-beta.3](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.3) · R7.18 · 2026-12-18
+
+### English
+
+- Reworked the 1.7-second reach in both directions. The left index finger pad targets the frame. The wrist rolls and the other fingers curl as the hand approaches.
+- The mod stops its reach when the game takes over and waits for the selected pair to become available again. An interrupted gesture no longer replaces the last confirmed position.
+- Shooting and melee block a new hand gesture. If the finger pose cannot be resolved safely, the glasses can still move without the arm.
+- The installer recognizes the public Beta 1 and Beta 2 builds. It verifies the original backup and pairs the optional Photo Mode helper with the right version. Shortcuts, selected frames and per-hair fits are preserved.
+- Offline tests cover moving head and arm poses, game animation handoff at five frame rates, and 60 installer checks. The public ZIP still needs in-game testing.
+
+### 简体中文
+
+- 重做上推和下拉动作，全程约 1.7 秒。左手食指指腹对准镜框，手腕随动作转动，其余手指逐渐收拢。
+- 遇到游戏原生摘戴动画时暂停手势，等选定的眼镜重新可用再恢复。中断的动作不会覆盖上次确认的位置。
+- 射击或近战时不再起手。无法可靠定位手指时，眼镜仍可切换位置。
+- 支持从公开版 Beta 1、Beta 2 升级。安装器核对原版备份和对应版本的拍照插件，保留按键、选定的眼镜和发型微调。
+- 已通过动态姿势模拟、五档帧率下的动作交接测试和 60 项安装器检查。公开安装包尚待实机验证。
+
 ## [0.1.0-beta.2](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.2) · R7.11 · 2026-12-16
 
 **Windows x64 PC · Story Mode · Pre-release**

@@ -25,6 +25,7 @@ struct World {
     uint32_t rawCat79=0xD49A5421u;
     uint32_t scalp=0x1037C777,glass=0x30860462,outfit=0,aux=0;
     int lead=1,total=860;
+    bool native718=false,shooting718=false,melee718=false;
     bool ragdoll710=false,swim710=false,dive710=false;
     bool frozen=false,stillStep=false,cut=false,cinema=false,faded=false;
     bool vehicle=false,phone=false,playing=true,hat=false,visible=true,frame=true,hands=true,configOK=true;
@@ -98,7 +99,7 @@ int GET_ITEM_INTERACTION_STATE(Ped){return 0;}
 int GET_ITEM_INTERACTION_ITEM_ID(Ped,int){return 0;}
 }
 namespace STREAMING {bool HAS_ANIM_DICT_LOADED(int){return true;}}
-namespace ENTITY {bool IS_ENTITY_PLAYING_ANIM(int,int,int,int){return false;}}
+namespace ENTITY {bool IS_ENTITY_PLAYING_ANIM(int,int,int,int){return mock::w.native718;}}
 namespace shadePose {
 using mock::w;using mock::Pos;
 bool observe(Frame& f){
@@ -219,6 +220,8 @@ namespace PLAYER { bool IS_PLAYER_FREE_AIMING(int){return false;} }
 namespace PED {
 bool IS_PED_IN_ANY_VEHICLE(Ped,int,int,int){return mock::w.vehicle;}
 bool IS_PED_ON_FOOT(Ped){return true;}
+bool IS_PED_SHOOTING(Ped){return mock::w.shooting718;}
+bool IS_PED_IN_MELEE_COMBAT(Ped){return mock::w.melee718;}
 bool IS_PED_CLIMBING(Ped){return false;}
 bool IS_PED_JUMPING(Ped){return false;}
 bool IS_PED_FALLING(Ped){return false;}
@@ -519,7 +522,7 @@ static const CaseHair69 styles[]={
 
 using namespace shadePose;
 void resetPlugin(){
-    motion710={};photoGate76={};photoHold76=false;scene78=false;
+    nativeActor718={};motion710={};photoGate76={};photoHold76=false;scene78=false;
     companion75={};mock::otherOn=false;
     loaded=false;pending64=want64=-1;live={};settings={};editor={};
     prefs[0]=prefs[1]={};high64[0]=high64[1]=true;
@@ -603,6 +606,29 @@ void catalogTests79(){
         play(Pos::nose,.3);key();play(Pos::nose,4.);CHECK(!live.acquired&&!w.saves);
     }
     puts("PASS R7.9: all 333 + 251 eyewear IDs, non-glasses, conflicting keys, slot priority, real mount required, 5 rates (mock).");
+}
+void release718(double hz){
+    init(7181,hz);raiseNow();
+    const auto previous=util::disk;
+    key();play(Pos::high,.25);CHECK(live.rig.start67&&pending64==1);
+    w.native718=true;play(Pos::moving,.25);const auto n=w.visits;
+    CHECK(!live.acquired&&!live.rig.start67&&pending64<0&&high64[1]);
+    play(Pos::moving,.35);CHECK(n==w.visits&&previous==util::disk);
+    // End the *game-owned* move on the nose. The simulator had delivered
+    // a lower target before yielding, so feed a matching bone and location.
+    w.native718=false;play(Pos::nose,.32);play(Pos::high,.88);
+    CHECK(live.confirmed&&high64[1]&&previous==util::disk);
+    w.native718=true;play(Pos::moving,.32);CHECK(!live.acquired&&pending64<0);
+    const auto spontaneous=w.visits;
+    play(Pos::moving,.35);CHECK(spontaneous==w.visits);
+    w.native718=false;play(Pos::high,.85);CHECK(live.confirmed&&high64[1]);
+    w.native718=true;key();CHECK(!live.acquired&&pending64<0&&previous==util::disk);
+    w.native718=false;play(Pos::high,.9);CHECK(live.confirmed);
+    for(int j=0;j<2;j++){
+        init(7182+j,hz);play(Pos::nose,.4);
+        w.shooting718=!j;w.melee718=j;
+        key();CHECK(!live.rig.start67);
+    }
 }
 void userTests(double hz){
     init(1,hz);ui::Menu m;rows(m);
@@ -1170,6 +1196,8 @@ void allStyles(){
 }
 int main(){
     harness::catalogTests79();
+    for(double hz:{24.,30.,60.,120.,165.})harness::release718(hz);
+    puts("PASS native handoff, restore selected pair, no double gesture or gesture in combat.");
     for(double hz:{24.,30.,60.,120.,165.})harness::userTests(hz);
     for(double hz:{24.,30.,60.,120.,165.})harness::lucia74(hz);
     puts("PASS Lucia real endpoints, independent actor presets, raised reload, resets, opposite bounds, switch, different frame, same hairstyle. Mock game.");

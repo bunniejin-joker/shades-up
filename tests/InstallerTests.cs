@@ -162,8 +162,13 @@ namespace ShadesUp {
             Files.Apply(target,payload,State.Installed);
             Check(Files.Digest(photo)==Release.PhotoHash && Files.Digest(target)==stock &&
                 Files.Digest(config)==settings,"base restore leaves manually added helper intact");
-            string beta = Path.Combine(root, "beta1");
-            if (Directory.Exists(beta)) {
+            foreach (int version in new[] { 1, 2 }) {
+                string beta = Path.Combine(root, "beta" + version);
+                if (!Directory.Exists(beta)) continue;
+                string label = "Beta " + version;
+                Console.WriteLine("Testing upgrade from " + label);
+                string pluginHash = version == 1 ? Files.Beta1Hash : Files.Beta2Hash;
+                string helperHash = version == 1 ? Files.Beta1PhotoHash : Files.Beta2PhotoHash;
                 string old = Path.Combine(beta, Files.PluginName);
                 string oldHelper = Path.Combine(beta, Files.PhotoName);
                 string fit = Path.Combine(data, "shades_up_fit.ini");
@@ -175,48 +180,52 @@ namespace ShadesUp {
                 string fits = Files.Digest(fit), choices = Files.Digest(choice);
                 File.Move(photo,photo+".manual");
                 File.Copy(old,target,true);
-                Check(Files.Digest(old)==Files.Beta1Hash && Files.Digest(oldHelper)==Files.Beta1PhotoHash &&
-                      Files.Inspect(target,payload)==State.Upgrade, "recognize public Beta 1 without VISE");
+                Check(Files.Digest(old)==pluginHash && Files.Digest(oldHelper)==helperHash &&
+                      Files.Inspect(target,payload)==State.Upgrade, "recognize public " + label + " without VISE");
                 File.Move(original,original+".hidden");
-                Reject(target,payload,State.NoBackup,State.Upgrade,"Beta 1 needs the original backup");
+                Reject(target,payload,State.NoBackup,State.Upgrade,label + " needs the original backup");
                 File.Move(original+".hidden",original);
                 Files.Apply(target,payload,State.Upgrade);
                 Check(Files.Inspect(target,payload)==State.Installed && Files.Digest(target)==plugin &&
-                      !File.Exists(photo) && !File.Exists(receipt), "Beta 1 upgrade without VISE");
+                      !File.Exists(photo) && !File.Exists(receipt), label + " upgrade without VISE");
                 Files.Apply(target,payload,State.Installed);
                 Check(Files.Digest(target)==stock && Files.Digest(config)==settings &&
                       Files.Digest(fit)==fits && Files.Digest(choice)==choices, "stock restore keeps bindings and fits");
                 File.Copy(old,target,true);
                 File.Move(core+".absent",core);
-                Check(Files.Inspect(target,payload)==State.UpgradePhoto, "VISE added after Beta 1");
+                Check(Files.Inspect(target,payload)==State.UpgradePhoto, "VISE added after " + label);
                 File.Copy(oldHelper,photo);
-                Reject(target,payload,State.PhotoConflict,State.UpgradePhoto,"manual Beta 1 helper left alone");
+                Reject(target,payload,State.PhotoConflict,State.UpgradePhoto,"manual " + label + " helper left alone");
                 File.WriteAllText(receipt,Release.PhotoHash);
-                Reject(target,payload,State.PhotoConflict,State.UpgradePhoto,"Beta 1 receipt mismatch");
-                File.WriteAllText(receipt,Files.Beta1PhotoHash);
+                Reject(target,payload,State.PhotoConflict,State.UpgradePhoto,label + " receipt mismatch");
+                File.WriteAllText(receipt, version == 1 ? Files.Beta2PhotoHash : Files.Beta1PhotoHash);
+                Reject(target,payload,State.PhotoConflict,State.UpgradePhoto,"other release receipt rejected");
+                File.WriteAllText(receipt,helperHash);
                 File.Copy(extra,photo,true);
-                Reject(target,payload,State.PhotoConflict,State.UpgradePhoto,"Beta 1 helper mismatch");
+                Reject(target,payload,State.PhotoConflict,State.UpgradePhoto,label + " helper mismatch");
                 File.Copy(oldHelper,photo,true);
-                Check(Files.Inspect(target,payload)==State.UpgradePhoto,"managed Beta 1 helper verified");
+                Check(Files.Inspect(target,payload)==State.UpgradePhoto,"managed " + label + " helper verified");
                 using (var locked=File.Open(photo,FileMode.Open,FileAccess.Read,FileShare.Read)) {
                     bool stopped=false;
                     try { Files.Apply(target,payload,State.UpgradePhoto); } catch (IOException) { stopped=true; }
                     Check(stopped && Files.Inspect(target,payload)==State.UpgradePhoto &&
-                        Files.Digest(target)==Files.Beta1Hash && Files.Digest(photo)==Files.Beta1PhotoHash &&
-                        File.ReadAllText(receipt)==Files.Beta1PhotoHash &&
-                        Directory.GetFiles(mods,".shadesup-*").Length==0, "locked Beta 1 helper rolls back receipt");
+                        Files.Digest(target)==pluginHash && Files.Digest(photo)==helperHash &&
+                        File.ReadAllText(receipt)==helperHash &&
+                        Directory.GetFiles(mods,".shadesup-*").Length==0, "locked " + label + " helper rolls back receipt");
                 }
                 Files.Apply(target,payload,State.UpgradePhoto);
                 Check(Files.Inspect(target,payload)==State.InstalledPhoto && Files.Digest(target)==plugin &&
                     Files.Digest(photo)==Release.PhotoHash && File.ReadAllText(receipt)==Release.PhotoHash &&
                     time==File.GetLastWriteTimeUtc(original) && Files.Digest(original)==stock &&
                     Files.Digest(config)==settings && Files.Digest(fit)==fits && Files.Digest(choice)==choices,
-                    "Beta 1 upgrade with VISE keeps original backup, bindings, fits and selected pair");
+                    label + " upgrade with VISE keeps original backup, bindings, fits and selected pair");
                 Files.Apply(target,payload,State.InstalledPhoto);
                 Check(Files.Digest(target)==stock && !File.Exists(photo) && !File.Exists(receipt) &&
                     Files.Digest(neighbor)==keep && Files.Digest(config)==settings &&
                     Files.Digest(fit)==fits && Files.Digest(choice)==choices &&
-                    Directory.GetFiles(mods,".shadesup-*").Length==0, "stock restore after managed Beta 1 upgrade");
+                    Directory.GetFiles(mods,".shadesup-*").Length==0, "stock restore after managed " + label + " upgrade");
+                File.Move(core,core+".absent");
+                File.Move(photo+".manual",photo);
             }
             Console.WriteLine(passed + " installer checks passed");
         }

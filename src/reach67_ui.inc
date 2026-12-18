@@ -1,6 +1,7 @@
 // One manual gesture per Num5 press. The ordinary on/off toggle remains available
 // while busy; a physical gesture never starts on a restored preference or automatic lock.
 bool gestureEnabled67=true;
+Ped nativeActor718{};
 struct Metrics67 {
     int points=0, probes=0;
     float start=-1, nearest=-1, latest=-1;
@@ -11,7 +12,8 @@ bool freeHands67(const View& v){
     return PLAYER::IS_PLAYER_PLAYING(game::player())&&
         !PLAYER::IS_PLAYER_FREE_AIMING(game::player())&&
         !PED::IS_PED_IN_ANY_VEHICLE(v.p,FALSE,FALSE,FALSE)&&
-        PED::IS_PED_ON_FOOT(v.p)&&!PED::IS_PED_FALLING(v.p)&&!PED::IS_PED_JUMPING(v.p)&&
+        PED::IS_PED_ON_FOOT(v.p)&&!PED::IS_PED_SHOOTING(v.p)&&!PED::IS_PED_IN_MELEE_COMBAT(v.p)&&
+        !PED::IS_PED_FALLING(v.p)&&!PED::IS_PED_JUMPING(v.p)&&
         !PED::IS_PED_CLIMBING(v.p)&&!TASK::IS_PED_SPRINTING(v.p)&&
         !PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(v.p,FALSE)&&
         !PED::IS_PED_USING_ANY_SCENARIO(v.p,FALSE)&&
@@ -31,6 +33,10 @@ int original67(Ped p){
         for(int j=0;j<2;j++)if(ENTITY::IS_ENTITY_PLAYING_ANIM(p,int(dict[i]),int(clip[j]),3))flags|=1<<(i*2+j);
     }
     return flags;
+}
+bool originalPlaying718(Ped p){
+    const int bits=original67(p);
+    return bits>=0&&(bits&15)!=0; // a loaded dictionary alone is not a gesture
 }
 void sample67(const Live64& l){
     auto& m=metrics67;
@@ -63,7 +69,7 @@ void request67(const View& v,Live64& l,double now){
     if((metrics67.native&15)!=0||(metrics67.start>=0&&metrics67.start<330)){
         finish67(l,"busy");return;
     }
-    l.report=now+1.64;
+    l.report=now+.09+.001*shadePose::motionMs718;
     util::log("Shades Up request actor=%d hair=%08X glass=%08X up=%d",l.lead,v.gear.scalp,l.item,want64);
 }
 

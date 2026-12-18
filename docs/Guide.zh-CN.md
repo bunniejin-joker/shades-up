@@ -1,20 +1,22 @@
 # Shades Up · 安装与操作
 
-**Windows x64 PC · 单人剧情 · 0.1.0-beta.2**
+**Windows x64 PC · 单人剧情 · 0.1.0-beta.3**
 
 [JokerXue 的项目介绍](../README.zh-CN.md) · [English](Guide.md)
 
-## 从 Beta 1 升级
+<a id="从-beta-1-升级"></a>
 
-1. 退出游戏。从 [Beta 2 下载页](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.2)获取 Windows PC 压缩包，完整解压到游戏目录以外的新文件夹。
-2. 如果 Beta 1 是用安装器装的，打开新版 `ShadesUp.exe`，选中原来的 `mods\Kerosene.asi`，点「更新 Shades Up」。安装器会保留原版 Kerosene 备份、键位和发型微调，检查并更新之前由安装器添加的拍照插件。「还原原版 Kerosene」会恢复到未安装模组的 Kerosene。
+## 从 Beta 1 或 Beta 2 升级
+
+1. 退出游戏。从 [Beta 3 下载页](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.3)获取 Windows PC 压缩包，完整解压到游戏目录以外的新文件夹。
+2. 如果 Beta 1 或 Beta 2 是用安装器装的，打开新版 `ShadesUp.exe`，选中原来的 `mods\Kerosene.asi`，点「更新 Shades Up」。安装器会保留原版 Kerosene 备份、键位和发型微调，检查并更新之前由安装器添加的拍照插件。「还原原版 Kerosene」会恢复到未安装模组的 Kerosene。
 3. 如果是手动安装，保留原版 Kerosene 备份，另存一份现有插件。按 `SHA256SUMS.txt` 核对新版文件，再用 `payload\Kerosene.asi` 替换 `mods\Kerosene.asi`。有 VISE 时还要用 `payload\ShadesUpPhoto.asi` 替换 `plugins\ShadesUpPhoto.asi`。保留 `mods\Kerosene` 里的个人设置。
 4. 重新启动游戏以加载新版插件。安装器如提示文件冲突，请先[核对原版备份和拍照插件](#还原与手动安装)。
 
 ## 安装
 
 1. 先安装 [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha)。Vodka 使用 **Kerosene-0.11.1-alpha-larp.zip**。按原作说明安装，确认能用 **F4** 打开菜单，然后退出游戏。
-2. 从 [Beta 2 下载页](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.2)下载 **Shades-Up-0.1.0-beta.2-Windows-PC.zip**，完整解压到单独的文件夹。GitHub 的 Source code 压缩包供开发者使用。
+2. 从 [Beta 3 下载页](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.3)下载 **Shades-Up-0.1.0-beta.3-Windows-PC.zip**，完整解压到单独的文件夹。GitHub 的 Source code 压缩包供开发者使用。
 3. 双击 **ShadesUp.exe**。在 `vodka.exe` 所在目录打开 `mods` 文件夹，选择里面已有的 **Kerosene.asi**。校验通过后，点**备份并安装 Shades Up**，核对路径并确认。
 4. 打开游戏，戴好眼镜，摘下帽子或面具，关掉菜单。开启 Num Lock，按一次**小键盘 5**，等动作完成。
 
@@ -27,6 +29,12 @@
 **没有小键盘？** 打开 **F4 → 玩家 → 衣柜**，选「眼镜上下切换」按 Enter。想设置快捷键，先选 **设置 → 按键绑定 → 添加绑定**，再到衣柜选中这一行，按 Enter 后按一个空闲组合键，例如 **Ctrl＋主键盘 5**，也可以按住一个手柄键再按另一个。关菜单后使用。
 
 主键盘上排的 5 默认没有绑定推镜。选键时请避开自己常用的游戏操作。
+
+## 推镜手势
+
+让角色空手站好，戴上眼镜，关掉菜单后按一次 **小键盘 5**。左手会抬到镜框旁，食指带动镜框上推或拉下，约 1.7 秒后放下手。想在本局省略动作，可以关闭 **F4 → 玩家 → 衣柜 → 推镜手势**。
+
+如果游戏正好在播放自己的摘戴动作，先等它完成。模组会记住上一次确认的位置。眼镜还在原位时，再按一次即可。射击、近战、拿手机或无法可靠定位手指时，可能只会切换眼镜位置。不同镜框、视角、发型和衣袖仍可能出现间隙或穿模。
 
 ## 在游戏里拍照
 
@@ -56,6 +64,8 @@
 
 ## 还原与手动安装
 
+**想退回前一版？** 先用 Beta 3 安装器还原原版 Kerosene，再运行 [Beta 2 安装器](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.2)。
+
 - **自动还原**。退出游戏，重新打开同一安装器，选同一个文件，点「还原原版 Kerosene」。备份位于 `mods\Kerosene.asi.shadesup-original.bak`。两份个人设置 `shades_up_state.ini` 和 `shades_up_fit.ini` 会留在 `mods\Kerosene`。安装器只会移除本工具安装、有记录且校验一致的拍照插件。安装记录是 `mods\Kerosene.asi.shadesup-photo.sha256`。
 - **手动安装**。先用 PowerShell 的 `Get-FileHash` 核对下表中的两份原版文件，再按包内 `SHA256SUMS.txt` 校验新插件。将原版备份到 `mods` 以外的位置，用 `payload\Kerosene.asi` 替换 `mods\Kerosene.asi`。已有 VISE 时，把 `payload\ShadesUpPhoto.asi` 放到与 `mods` 同级的 `plugins` 文件夹。手动还原时，移除自己添加的拍照插件，再用自己的备份恢复主插件。
 - 如遇拍照文件冲突，请保存好现有文件和安装记录。手动安装过拍照插件的，可以先把它移到游戏目录以外。若修改过安装器添加的插件，先另存一份，再从当时的安装包取回对应文件，放回原处后再点还原。
@@ -72,7 +82,7 @@
 
 JokerXue 在开发版实测了双主角切换、同伴保持和杰森的黑色方形墨镜，也确认过杰森的眼镜在拍照时和退出拍照后都留在额头。
 
-Beta 2 的离线测试核对了 584 个眼镜编号，并在 24、30、60、120 和 165 Hz 下模拟了镜头、套装和角色切换。这些测试覆盖识别和定位逻辑，尚未在游戏里逐一验证每副眼镜和每段剧情。公开安装包也仍待单独实机复测。
+Beta 3 的离线测试核对了 584 个眼镜编号，并在 24、30、60、120 和 165 Hz 下模拟了镜头、套装和角色切换。这些测试覆盖识别和定位逻辑，尚未在游戏里逐一验证每副眼镜和每段剧情。公开安装包也仍待单独实机复测。
 
 反馈时请附上角色、发型、眼镜款式、镜头或动画、预期效果和实际表现。截图记得遮挡个人信息。
 

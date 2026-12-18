@@ -9,8 +9,9 @@ import tempfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '0.1.0-beta.2'
+VERSION = '0.1.0-beta.3'
 BETA1_SHA = '6262b01ccfdad0fe6b3dcb415ea43855d08e46db13a90dbad5f53d03115a7f3d'
+BETA2_SHA = 'f0e9109ceffe0dedf65a867ddaad2a1bbdc4fc542ece7d1664c651ff58834dcc'
 NAME = 'Shades-Up-' + VERSION + '-Windows-PC'
 LARP_SHA = '8e30717aecf466633bc9ca058170e75a6cb30553d0585643ba00c863b0623d9c'
 NOTICES = ('Kerosene-LICENSE.txt', 'Kerosene-Credits.md', 'SDL3-LICENSE.txt',
@@ -33,7 +34,7 @@ def csc():
     return compiler
 
 
-def compile_and_check(larp, plugin, stage, beta1=None):
+def compile_and_check(larp, plugin, stage, beta1=None, beta2=None):
     if digest(larp) != LARP_SHA:
         raise SystemExit('The installer tests require the original Kerosene-0.11.1-alpha-larp.zip.')
     if b'KEROSENE-VERSION:0.11.1-alpha+ShadesUp.' + VERSION.encode() + b':' not in plugin.read_bytes():
@@ -70,14 +71,17 @@ def compile_and_check(larp, plugin, stage, beta1=None):
         for file in NOTICES:
             if file not in ('Kerosene-Credits.md', 'VISE.txt') and archive.read('licenses/'+file) != (ROOT/'licenses'/file).read_bytes():
                 raise SystemExit('Upstream notice has changed. Check ' + file)
-    if beta1:
-        if digest(beta1) != BETA1_SHA:
-            raise SystemExit('Upgrade tests require the original Beta 1 Windows PC ZIP.')
-        (fixture / 'beta1').mkdir()
-        with ZipFile(beta1) as archive:
+    for version, previous, expected in ((1, beta1, BETA1_SHA), (2, beta2, BETA2_SHA)):
+        if previous is None:
+            continue
+        if digest(previous) != expected:
+            raise SystemExit(f'Upgrade tests require the original Beta {version} Windows PC ZIP.')
+        folder = fixture / f'beta{version}'
+        folder.mkdir()
+        with ZipFile(previous) as archive:
             for name in ('Kerosene.asi', 'ShadesUpPhoto.asi'):
-                (fixture / 'beta1' / name).write_bytes(
-                    archive.read('Shades-Up-0.1.0-beta.1-Windows-PC/payload/' + name))
+                (folder / name).write_bytes(
+                    archive.read(f'Shades-Up-0.1.0-beta.{version}-Windows-PC/payload/' + name))
     subprocess.run([tests], cwd=temp, check=True)
     print('Validation files', temp)
     return exe
@@ -100,7 +104,7 @@ def bundle(exe, plugin, dest):
         raise SystemExit('Choose a new output directory to avoid overwriting an existing release.')
     with ZipFile(zipfile, 'x') as archive:
         for path, data in sorted(items.items()):
-            info = ZipInfo(NAME + '/' + path, (2026, 12, 16, 0, 0, 0))
+            info = ZipInfo(NAME + '/' + path, (2026, 12, 18, 0, 0, 0))
             info.create_system = 0
             info.external_attr = 32
             archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
@@ -118,11 +122,12 @@ def main():
     p.add_argument('--build', type=Path, default=ROOT/'build')
     p.add_argument('--out', type=Path, default=ROOT/'dist')
     p.add_argument('--beta1', type=Path, help='Also test upgrades from the original Beta 1 Windows PC ZIP.')
+    p.add_argument('--beta2', type=Path, help='Also test upgrades from the original Beta 2 Windows PC ZIP.')
     p.add_argument('--test-only', action='store_true')
     a = p.parse_args()
     stage = a.build.resolve()
     plugin = stage / 'source/build/Kerosene.asi'
-    exe = compile_and_check(a.larp.resolve(), plugin, stage, a.beta1)
+    exe = compile_and_check(a.larp.resolve(), plugin, stage, a.beta1, a.beta2)
     if not a.test_only:
         bundle(exe, plugin, a.out.resolve())
 

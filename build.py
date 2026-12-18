@@ -45,7 +45,7 @@ def stage(archive, out):
         dest = source / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, dest)
-    for test in ('menu-test.cpp', 'reach-test.cpp'):
+    for test in ('menu-test.cpp', 'reach-test.cpp', 'motion-test.cpp'):
         shutil.copyfile(ROOT / 'tests' / test, out / test)
     shutil.copyfile(ROOT / 'tools' / 'compile.cmd', out / 'compile.cmd')
 

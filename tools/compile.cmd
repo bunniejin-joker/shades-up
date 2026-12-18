@@ -27,7 +27,7 @@ if errorlevel 1 exit /b 1
 cd build
 clock-test.exe || exit /b 1
 cd ..\..
-for %%t in (menu-test reach-test) do (
+for %%t in (menu-test reach-test motion-test) do (
   cl /nologo /std:c++17 /EHsc /O2 /W4 /utf-8 /MT %%t.cpp /Fo:%%t.obj /Fe:%%t.exe
   if errorlevel 1 exit /b 1
   %%t.exe || exit /b 1

@@ -2,6 +2,8 @@
 #include "pose63.h"
 #include <cstdint>
 namespace shadePose {
+constexpr unsigned motionMs718=1700;
+
 struct Rig64{
     int root=-1,slot=-1,parent=-1,base=0,total=0,head=-1;
     bool raised=false,matched=false;

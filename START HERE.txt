@@ -1,12 +1,12 @@
 ﻿SHADES UP   /   WINDOWS PC ONLY   /   GTA VI STORY MODE
-0.1.0-beta.2     Created by JokerXue
+0.1.0-beta.3     Created by JokerXue
 AI coding by Iris (ChatGPT)   •   Based on Kerosene by ACDevkit and contributors
 
 ENGLISH
-1. Close the game. If you have Beta 1 installed, keep it and its original backup.
+1. Close the game. If you have Beta 1 or 2 installed, keep it and its original backup.
    For a first install, set up Kerosene 0.11.1-alpha (larp ZIP) on Vodka first.
 2. Extract this whole ZIP outside the game directory. Open ShadesUp.exe.
-3. Select your existing mods\Kerosene.asi. Choose Update Shades Up for Beta 1
+3. Select your existing mods\Kerosene.asi. Choose Update Shades Up for Beta 1 or 2
    or Back up and install Shades Up for a first install. An update keeps your
    original Kerosene backup, shortcuts and fits. Manually installed helpers
    need a manual update. See docs/Guide.md before replacing anything.
@@ -17,13 +17,13 @@ ENGLISH
    With VISE, setup also installs the Photo Mode helper. Let the gesture finish
    before opening Photo Mode. Regular controls work without VISE.
 5. To restore stock Kerosene, close the game, reopen this tool and select the
-   same file. To return to Beta 1, restore stock first, then run Beta 1 setup.
+   same file. For an older beta, restore stock first, then use its installer.
 
 仅限 Windows 64 位电脑 · GTA VI 单人剧情 · 不支持主机或线上
-1. 退出游戏。已装 Beta 1 的玩家保留现有插件和原版备份，直接做第 2 步。
+1. 退出游戏。已装 Beta 1 或 2 的玩家保留现有插件和原版备份，直接做第 2 步。
    初次安装请先在 Vodka 上装好 Kerosene 0.11.1-alpha 原版（larp 包）。
 2. 将本压缩包完整解压到游戏目录以外。双击 ShadesUp.exe，可切换简体中文。
-3. 选中原有的 mods\Kerosene.asi。Beta 1 玩家点「更新 Shades Up」，
+3. 选中原有的 mods\Kerosene.asi。Beta 1 或 2 玩家点「更新 Shades Up」，
    初次安装点「备份并安装 Shades Up」。更新会保留原版备份、快捷键和发型微调。
    若拍照插件是手动安装的，请按 docs/Guide.zh-CN.md 手动更新。
 4. 戴眼镜、摘帽、关菜单。开启 Num Lock，按小键盘 5。
@@ -33,7 +33,7 @@ ENGLISH
    已装 VISE 时会同时安装拍照插件，等推镜动作完成再进拍照模式。
    未装 VISE 也可以正常推镜。
 5. 还原时退出游戏，重新打开同一工具，选同一个文件并确认还原原版 Kerosene。
-   如需退回 Beta 1，请先还原原版，再使用 Beta 1 安装器。
+   如需退回旧版，请先还原原版，再使用对应版本的安装器。
 
 Original dependency / 原版修改器
 https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha

@@ -129,7 +129,7 @@ int main(){
         Input i=trial(size,tilt,yaw);
         V last{};
         for(unsigned t=0;t<=duration;t+=5){
-            Beat b=phase(t);Output o;
+            Beat b=phase(t);b.lift=up;Output o;
             auto m=bridge(p,b.slide);
             assert(acceptable(p,m));
             if(!solve(i,m,b,o)){printf("reject hair=%d up=%d size=%f tilt=%f yaw=%f ms=%u\n",hair,int(up),size,tilt,yaw,t);return 2;}

@@ -234,7 +234,7 @@ void start64(){
                 prefs[i]={item,ini.geti(k+"_on",0)==1};
         }
     }
-    util::log("Shades Up 0.1.0-beta.2 ready: continuous selected pair, wardrobe fallback, scene lock, per-hair fit, Num5. Jason=%08X/%d Lucia=%08X/%d",
+    util::log("Shades Up 0.1.0-beta.3 ready: continuous selected pair, wardrobe fallback, scene lock, per-hair fit, Num5. Jason=%08X/%d Lucia=%08X/%d",
         prefs[1].item,int(prefs[1].enabled),prefs[0].item,int(prefs[0].enabled));
 }
 void drop64(){
@@ -291,6 +291,10 @@ void key(){
     if(!read(v,true))return;
     const int i=v.lead;
     const auto id=v.eyes[0].item;
+    if(originalPlaying718(v.p)){
+        nativeActor718=v.p;drop64();next64=now+.08;return;
+    }
+    nativeActor718={};
     // Sample before release. If a game animation is between the two endpoints,
     // wait for a stable pose and commit only after the requested side is read back.
     Live64 current;
@@ -327,6 +331,16 @@ void primaryTick75(double now,bool scene=false,bool camera=false){
         else if(live.acquired)drop64();else shadePose::release();
         return;
     }
+    // A native clip may also start spontaneously between manual toggles.
+    // An idle dictionary is not a signal to remove the static preference.
+    if(!live.rig.start67&&(!locked||nativeActor718==v.p)&&originalPlaying718(v.p)){
+        nativeActor718=v.p;
+        if(live.acquired||pending){
+            pending64=want64=-1;drop64();
+        }
+        next64=now+.08;return;
+    }
+    nativeActor718={};
     const bool sameSelection=i==live.lead&&v.model==live.model&&v.p==live.ped&&v.eyes[0].item==live.item;
     // A manual gesture belongs to one exact outfit. The static lock
     // belongs to a protagonist and the selected piece across all outfits.
@@ -352,9 +366,15 @@ void primaryTick75(double now,bool scene=false,bool camera=false){
     const bool up=pending?want64==1:high64[i];
     if(live.rig.start67){
         const auto t=shadePose::clock67();
-        if(t<live.rig.start67||t-live.rig.start67>=1550||!freeHands67(v)){
-            sample67(live);finish67(live,t>=live.rig.start67+1550?"done":"interrupted");
-        }else sample67(live);
+        sample67(live);
+        if(metrics67.native&15){
+            // Drop both procedural arm and static mount while a game-owned
+            // gesture is in progress. Do not commit an unconfirmed endpoint.
+            nativeActor718=v.p;pending64=want64=-1;
+            drop64();next64=now+.08;return;
+        }
+        if(t<live.rig.start67||t-live.rig.start67>=shadePose::motionMs718||!freeHands67(v))
+            finish67(live,t>=live.rig.start67+shadePose::motionMs718?"done":"interrupted");
     }
     // Freeze the target during the hand sweep. External edits are reflected
     // within one poll after the sweep. No writes to either native endpoint.

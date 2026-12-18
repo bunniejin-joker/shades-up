@@ -128,7 +128,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* api,vise_plugin_info_v1* info){
     if(!vise_host_compatible(api)||!api->register_tick||!api->unregister_tick||!api->invoke_native)return VISE_ERR_ABI_MISMATCH;
     if(!info)return VISE_ERR_INVALID_ARG;
     if(host)return VISE_ERR_ALREADY_REGISTERED;
-    *info={sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Shades Up Photo"),view("0.1.0-beta.2"),view("JokerXue and Iris (ChatGPT)")};
+    *info={sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Shades Up Photo"),view("0.1.0-beta.3"),view("JokerXue and Iris (ChatGPT)")};
     wchar_t n[100]{};
     if(!photoClock::name(n))return VISE_ERR_UNAVAILABLE;
     HANDLE file=CreateFileMappingW(INVALID_HANDLE_VALUE,nullptr,PAGE_READWRITE,0,sizeof(photoClock::Page),n);
@@ -140,7 +140,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* api,vise_plugin_info_v1* info){
     page=new(mem) photoClock::Page{};host=api;
     const auto status=host->register_tick(host->ctx,sample,nullptr,&token);
     if(status!=VISE_OK){cleanup();return status;}
-    say("Shades Up Photo 0.1.0-beta.2 ready. Photo, cinematic and cutscene pause clock.");
+    say("Shades Up Photo 0.1.0-beta.3 ready. Photo, cinematic and cutscene pause clock.");
     return VISE_OK;
 }
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* api){

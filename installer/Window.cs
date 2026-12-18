@@ -108,8 +108,8 @@ namespace ShadesUp {
         internal void RefreshText() {
             language.Text = T("简体中文","English");
             title.Text = T("Choose your existing Kerosene.asi", "选择已安装的 Kerosene.asi");
-            note.Text = T("Close the game first. Select the file in the mods folder next to vodka.exe.\nSupports Kerosene 0.11.1-alpha (larp) and Shades Up Beta 1.",
-                          "请先退出游戏。在 vodka.exe 所在目录打开 mods 文件夹，选择原有的插件。\n支持 Kerosene 0.11.1-alpha 的 larp 版及 Shades Up Beta 1。");
+            note.Text = T("Close the game first. Select the file in the mods folder next to vodka.exe.\nSupports Kerosene 0.11.1-alpha (larp) and Shades Up Beta 1 or 2.",
+                          "请先退出游戏。在 vodka.exe 所在目录打开 mods 文件夹，选择原有的插件。\n支持 Kerosene 0.11.1-alpha 的 larp 版及 Shades Up Beta 1、2。");
             location.Text = Selected.Length == 0 ? @"…\mods\Kerosene.asi" :
                 Selected.Length <= 48 ? Selected : "…" + Selected.Substring(Selected.Length-47);
             browse.Text = T("Browse…", "选择文件…");

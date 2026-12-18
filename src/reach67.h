@@ -5,7 +5,7 @@
 // Analytic, head-relative two-link reach. No task, outfit, physics, keyframe or root changes.
 // Pure functions here run both in the existing pose pass and in offline tests.
 namespace reach67 {
-constexpr unsigned duration=1550, touch=530, sweep=570, settle=870, leave=945;
+constexpr unsigned duration=shadePose::motionMs718, touch=645, sweep=665, settle=1010, leave=1045;
 struct V { float x=0,y=0,z=0; };
 struct Q { float x=0,y=0,z=0,w=1; };
 inline V operator+(V a,V b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
@@ -71,9 +71,27 @@ inline bool frame(V x,V guide,Q& q){
     }
     return norm(q);
 }
-struct Beat { float arm=0,slide=0; };
+struct Beat { float arm=0,slide=0; bool lift=true; };
+// Stop velocity AND acceleration at contact, at the top and at rest.
+inline float ease718(float begin,float end,float v){
+    const float t=clip((v-begin)/(end-begin));
+    return clip(t*t*t*(10.f+t*(-15.f+6.f*t)));
+}
+// Smooth acceleration at either end with a broad middle velocity peak.
+// Keep the free swing less abrupt than a quintic easing on each joint.
+inline float swingTime718(float t){
+    t=clip(t);
+    const float a=.265f,u=t>.5f?1.f-t:t;
+    const float k=u/a;
+    const float area=(u<a?a*(k*k*k*(1.f-.5f*k)):u-.5f*a)/(1.f-a);
+    const float t0=t>.5f?1.f-area:area;
+    const float shaped=clip(.92f*t0+.08f*ease718(0,1,t));
+    // The resting arm has a long lever; start flexing it early and
+    // advance the shoulder more slowly until the hand clears the hip.
+    return shaped-.392f*shaped*(1.f-shaped);
+}
 inline Beat phase(unsigned ms){
-    return {smooth(0,touch,float(ms))*(1-smooth(leave,duration,float(ms))),smooth(sweep,settle,float(ms))};
+    return {swingTime718(float(ms)/touch)*swingTime718((float(duration)-float(ms))/(duration-leave)),ease718(sweep,settle,float(ms))};
 }
 inline shadePose::Point bridge(const shadePose::Pair63& p,float f){
     auto pt=p.low;
@@ -110,17 +128,96 @@ inline bool apply68(const shadePose::Pair63& p,const shadePose::Point& x){
     return shadePose::validMotion({p.low,x});
 }
 struct Node { Q q; V p; };
+// R7.17. Measurements and corrections use the current hand's frame, never a
+// fixed model size, bone index, or absolute pose. Distances are in metres.
+inline bool swing717(V source,V target,Q& q){
+    if(!unit(source)||!unit(target))return false;
+    float c=dot(source,target);
+    if(!(c>-.9985f))return false;
+    V v=cross(source,target);
+    const float r=std::sqrt(2*(1+c));
+    q={v.x/r,v.y/r,v.z/r,.5f*r};
+    return norm(q);
+}
+inline float clamp717(float v,float amp){return std::max(-amp,std::min(amp,v));}
+inline Q limit717(Q q,float radians){
+    float t=std::acos(clip(std::abs(q.w)))*2;
+    return t>radians?mix({},q,radians/t):q;
+}
+inline Q roll717(Q q,V axis,float amount,float limit){
+    if(!norm(q)||!unit(axis))return {};
+    const float p=dot({q.x,q.y,q.z},axis);
+    if(q.w*q.w+p*p<1.e-6f)return {};
+    float a=std::atan2(q.w<0?-p:p,std::abs(q.w));
+    float half=.5f*clamp717(2*a*amount,limit);
+    V vecPart=axis*std::sin(half);
+    return {vecPart.x,vecPart.y,vecPart.z,std::cos(half)};
+}
+struct Palm717 { V forward,radial,pad; };
+inline bool palm717(V index,V pinky,Palm717& palm){
+    V axis=(index+pinky)*.5f,radial=index-pinky;
+    if(!(length(axis)>.042f&&length(axis)<.144f&&length(radial)>.022f&&length(radial)<.132f&&
+         length(cross(axis,radial))>.0014f&&unit(axis)))return false;
+    radial=radial-axis*dot(axis,radial);
+    if(!unit(radial))return false;
+    // Left hand, right-handed coordinates. With the hand flat on a table
+    // the fingers point forward (+Y), the thumb right (+X), the palm DOWN (-Z).
+    palm={axis,radial,cross(axis,radial)};
+    return true;
+}
+struct Digit717 { Node joint[3]{}; Q local[3]{}; };
+struct Curl717 { Q local[3]{}; V pad,normal; };
+inline bool curl717(const Palm717& palm,Digit717 d,int digit,float weight,Curl717& out){
+    if(!(digit>=0&&digit<4&&weight>=0&&weight<=1))return false;
+    for(int j=0;j<3;++j){
+        if(!norm(d.joint[j].q)||!norm(d.local[j]))return false;
+        if(j&&std::abs(dot(d.joint[j-1].q*d.local[j],d.joint[j].q))<.996f)return false;
+    }
+    const V a=d.joint[0].p,b=d.joint[1].p,c=d.joint[2].p;
+    const float l1=length(b-a),l2=length(c-b);
+    if(!(l1>.016f&&l1<.067f&&l2>.009f&&l2<.048f&&length(a)>.035f&&length(a)<.152f))return false;
+    V end=rotate(d.joint[2].q,{1,0,0});
+    if(!(dot(end,c-b)>-.001f))return false;
+    const float distal=std::max(.014f,std::min(.0255f,l2*.85f));
+    V bones[3]={b-a,c-b,end*distal};
+    // MCP, PIP and DIP targets, expressed as cumulative flexion in the palm plane.
+    // Keep the contact finger supple and fold the other fingers in succession.
+    constexpr float bend[4][3]={{.11f,.34f,.49f},{.31f,1.01f,1.39f},{.40f,1.20f,1.67f},{.51f,1.39f,1.84f}};
+    constexpr float spread[4]={.047f,.010f,-.019f,-.044f};
+    constexpr float maxTurn[3]={.98f,1.19f,.84f};
+    V straight=palm.forward+palm.radial*spread[digit];
+    if(!unit(straight))return false;
+    V tip=a;Q carry{};
+    for(int j=0;j<3;++j){
+        const float angle=bend[digit][j];
+        const V want=straight*std::cos(angle)+palm.pad*std::sin(angle);
+        Q delta;
+        if(!swing717(rotate(carry,bones[j]),want,delta))return false;
+        delta=mix({},limit717(delta,maxTurn[j]),weight);
+        const Q parent=carry*d.joint[j].q*inverse(d.local[j]);
+        out.local[j]=inverse(parent)*delta*parent*d.local[j];
+        carry=delta*carry;
+        if(!norm(out.local[j])||!norm(carry))return false;
+        tip=tip+rotate(carry,bones[j]);
+    }
+    V finalDir=rotate(carry,end);
+    out.normal=cross(finalDir,palm.radial);
+    if(!unit(out.normal))return false;
+    out.pad=tip+out.normal*.0032f;
+    return length(out.pad)<.255f;
+}
+
 struct Input {
     Node upper,fore,hand,head,mountParent;
     Q local[3]{};
     V tipLocal{.163f,.022f,0},acrossLocal{0,1,0};
     // axis of the actual left side of the head
-    float lateral=1;
+    float lateral=1; V shoulderLine{},padLocal{},volar{};
 };
 struct Output {
     Q local[3]{};
     V tip,goal,elbow,wrist;
-    float error=0;
+    float error=0, padFacing=0;
 };
 inline bool solve(Input in,const shadePose::Point& mount,Beat b,Output& o){
     if(!(b.arm>=0&&b.arm<=1&&b.slide>=0&&b.slide<=1&&std::abs(in.lateral)==1))return false;
@@ -132,19 +229,47 @@ inline bool solve(Input in,const shadePose::Point& mount,Beat b,Output& o){
     const V up=rotate(in.head.q,{1,0,0}),front=rotate(in.head.q,{0,1,0}),side=rotate(in.head.q,{0,0,in.lateral});
     V bridgeAt=in.mountParent.p+rotate(in.mountParent.q,vec(mount.p));
     if(!(length(bridgeAt-in.head.p)<.285f))return false;
-    // Aim the index at the outer edge of the left lens, leaving room in front on the way in/out.
-    const V goal=bridgeAt+side*.055f+front*(.013f+.067f*(1-b.arm));
-    V approach=up*.82f-front*.53f-side*.34f;
+
+    // Select the lower lip when lifting and the upper lip when lowering.
+    // The target rides the measured mount, including the player's hair fit.
+    const float seated=clip(b.arm);
+    Q lens=in.mountParent.q*rot(mount.q);
+    if(!norm(lens))return false;
+    V lensUp=rotate(lens,{1,0,0}),lensOut=rotate(lens,{0,1,0}),lensLeft=rotate(lens,{0,0,in.lateral});
+    const float height=b.lift?b.slide:1.f-b.slide;
+    const V goal=bridgeAt+lensLeft*.0505f+lensOut*.009f+lensUp*(b.lift?-.007f:.008f)
+        +(front*.063f+side*.024f)*(1.f-seated);
+    // The forearm approaches from outside the cheek. During release the
+    // fingertip clears the frame before the arm returns to its native pose.
+    V approach=up*(.95f-.12f*height)-front*(.43f+.17f*height)-side*.45f;
     if(!unit(approach))return false;
     const float span=length(in.tipLocal);
     if(!(span>.075f&&span<.245f))return false;
+    // Admit more reach in front of the face for broad shoulders and
+    // long arms. Cap flexion by changing the direction, not bone lengths.
+    V line=goal-a;
+    const float distance=length(line);
+    const float minD2=l1*l1+l2*l2-1.6383f*l1*l2; // cos(145 degrees) x 2
+    if(!unit(line))return false;
+    float cap=(distance*distance+span*span-minD2)/(2*distance*span);
+    float cosine=dot(approach,line);
+    if(cosine>cap){
+        V tangent=approach-line*cosine;
+        if(cap<-.96f||!unit(tangent))return false;
+        approach=line*cap+tangent*std::sqrt(std::max(0.f,1-cap*cap));
+    }
     V wrist=goal-approach*span;
     V dir=wrist-a;
     float d=length(dir);
     if(!(d>std::abs(l1-l2)+.04f&&d<(l1+l2)+.07f)||!unit(dir))return false;
     d=std::min(d,(l1+l2)*.987f);
-    // Elbow goes below and slightly outside the cheek, with a stable bend plane.
-    V pole=up*(-1.f)+side*.49f+front*.22f;
+    // Blend the head frame with the shoulder line so turning the head does
+    // not pivot the entire upper arm. Keep the elbow away from the ribs.
+    V outSide=in.shoulderLine;
+    if(!unit(outSide))outSide=side;
+    V straightAhead=cross(outSide,up);
+    if(!unit(straightAhead)||dot(straightAhead,front)<0)straightAhead=front;
+    V pole=up*(-1.f)+outSide*.39f+front*.23f+straightAhead*.22f+side*.10f;
     pole=pole-dir*dot(pole,dir);
     if(!unit(pole))return false;
     float along=(l1*l1-l2*l2+d*d)/(2*d);
@@ -152,19 +277,56 @@ inline bool solve(Input in,const shadePose::Point& mount,Beat b,Output& o){
     if(!(side2>0))return false;
     V first=dir*along+pole*std::sqrt(side2), second=dir*d-first;
     Q upper,fore,handAxes,tipAxes;
+    V padGuide=front*(-.67f+.18f*height)+side*(-.94f)-up*(.16f+.11f*height);
+    V localPad=in.padLocal;
+    if(!unit(localPad)){
+        localPad=cross(in.tipLocal,in.acrossLocal);
+        if(!unit(localPad))return false;
+    }
     if(!frame(first,second,upper)||!frame(second,first*(-1),fore)||
-       !frame(approach,side*(-1),handAxes)||!frame(in.tipLocal,in.acrossLocal,tipAxes))return false;
-    const Q desiredHand=handAxes*inverse(tipAxes);
-    // Preserve any existing small bind-axis corrections in the arm.
-    Q upperAxis,foreAxis;
-    if(!frame(rotate(inverse(in.upper.q),elbow-a),{0,1,0},upperAxis)||
-       !frame(rotate(inverse(in.fore.q),hand-elbow),{0,1,0},foreAxis))return false;
-    upper=upper*inverse(upperAxis);fore=fore*inverse(foreAxis);
+       !frame(approach,padGuide,handAxes)||!frame(in.tipLocal,localPad,tipAxes))return false;
+    Q desiredHand=handAxes*inverse(tipAxes);
+    // Transport the existing flexion plane. Keep the elbow a hinge even
+    // for rigs whose local Y axes do not line up with the bend direction.
+    V restFirst=elbow-a,restSecond=hand-elbow;
+    if(!unit(restFirst)||!unit(restSecond))return false;
+    // A walking hand can pass behind the hip and the elbow can cross
+    // straight. Never blend two opposite normals or switch sides there.
+    V torso=cross(outSide,up);
+    if(!unit(torso))torso=front;
+    if(dot(torso,front)<0)torso=torso*(-1.f);
+    V guide=torso-restFirst*dot(restFirst,torso);
+    if(!unit(guide)){
+        guide=up-restFirst*dot(restFirst,up);
+        if(!unit(guide))return false;
+    }
+    const V outside=cross(restFirst,guide);
+    const float projected=dot(restSecond,guide);
+    const float support=smooth(.02f,.31f,projected);
+    const V hinge=guide*std::max(.18f,projected)+outside*(dot(restSecond,outside)*support);
+    Q restU,restF;
+    if(!frame(restFirst,hinge,restU)||
+       !frame(restSecond,cross(cross(restFirst,hinge),restSecond),restF))return false;
+    upper=upper*inverse(restU)*in.upper.q;
+    fore=fore*inverse(restF)*in.fore.q;
+    // Derive pronation from THIS hand and the desired palm. The finger
+    // pad, not the back of the hand, faces the outer corner of the frame.
+    V forward=cross(in.acrossLocal,in.volar);
+    if(!unit(forward))forward=in.tipLocal;
+    Q palmBasis,neutral;
+    if(!frame(forward,in.acrossLocal,palmBasis)||!frame(second,first*(-1),neutral))return false;
+    Q turn=desiredHand*palmBasis*inverse(neutral);
+    if(!norm(turn))return false;
+    fore=roll717(turn,second,.84f,1.37f)*fore;
     const Q base=in.upper.q*inverse(in.local[0]);
     Q target[3]={inverse(base)*upper,inverse(upper)*fore,inverse(fore)*desiredHand};
     for(int i=0;i<3;++i){
         if(!norm(target[i]))return false;
-        o.local[i]=mix(in.local[i],target[i],b.arm);
+        // Lift through the elbow before settling the wrist. Keep the
+        // shoulder quiet until the forearm has cleared the resting pose.
+        const float lag=i==0?-.19f:i==1?.28f:-.38f;
+        const float w=clip(b.arm+lag*b.arm*(1-b.arm));
+        o.local[i]=mix(in.local[i],target[i],w);
         if(!norm(o.local[i]))return false;
     }
     o.goal=goal;
@@ -172,7 +334,11 @@ inline bool solve(Input in,const shadePose::Point& mount,Beat b,Output& o){
     o.elbow=a+rotate(u*inverse(in.upper.q),elbow-a);
     o.wrist=o.elbow+rotate(f*inverse(in.fore.q),hand-elbow);
     o.tip=o.wrist+rotate(h,in.tipLocal);
+    V inward=in.head.p-goal,volar=in.volar;
+    if(!unit(inward))return false;
+    if(!unit(volar))volar=localPad;
+    o.padFacing=dot(rotate(h,volar),inward);
     o.error=length(o.tip-goal);
-    return std::isfinite(o.error)&&(b.arm<.9999f||o.error<.058f);
+    return std::isfinite(o.error)&&std::isfinite(o.padFacing)&&(b.arm<.9999f||o.error<.012f);
 }
 } // namespace reach67

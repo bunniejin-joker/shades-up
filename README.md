@@ -4,7 +4,7 @@
 
 Want Jason or Lucia to keep their sunglasses up when they walk outside? With Shades Up, press **Num 5** to push the glasses onto your head. Press it again to bring them back down. Each character remembers their own choice, even when you switch and they’re standing next to each other.
 
-[**Download Beta 2 for Windows**](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.2) · [Website](https://bunniejin-joker.github.io/shades-up/) · [Install & restore](docs/Guide.md) · [FAQ](#faq) · [Credits](CREDITS.md)
+[**Download Beta 3 for Windows**](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.3) · [Website](https://bunniejin-joker.github.io/shades-up/) · [Install & restore](docs/Guide.md) · [FAQ](#faq) · [Credits](CREDITS.md)
 
 > **Before you install** — This free, unofficial mod is for **Vodka on Windows x64** with game data **1.0.2.1** and **Kerosene v0.11.1-alpha** (larp package). It replaces the Kerosene plugin. PS5, Xbox consoles and online play are unsupported.
 
@@ -14,20 +14,21 @@ Want Jason or Lucia to keep their sunglasses up when they walk outside? With Sha
   <em>Virtual photography by JokerXue</em>
 </p>
 
-## What’s new in Beta 2
+## What’s new in Beta 3
 
-- **Jason’s black Square Shades now register.** If the usual eyewear check misses a pair, Shades Up checks the items the character is wearing against 584 eyewear IDs.
-- **Your chosen pair follows you through camera changes.** Beta 2 checks the frames again after animations and restores the saved position when possible. This covers cinematic cameras, cutscenes and temporary outfits. [Full changes](CHANGELOG.md)
+- **A new left-hand gesture.** The index finger leads the reach to the frame. The wrist turns as the other fingers curl, then the arm eases back down. The full gesture takes about 1.7 seconds.
+- **One gesture at a time.** If the game starts its own glasses animation, Shades Up yields and keeps your last confirmed position. Shooting or fighting suppresses the hand movement.
+- **Prefer to skip the hand motion?** Switch off **F4 → Player → Wardrobe → Hand gesture** for the current session. [Full changes](CHANGELOG.md)
 
-**Upgrading from Beta 1?** Close the game, extract the new Windows ZIP and open its `ShadesUp.exe`. Select `mods\Kerosene.asi` and choose **Update Shades Up** when offered. This keeps the original backup and your settings. [Manual upgrade and Photo Mode helper](docs/Guide.md#upgrade-from-beta-1)
+**Upgrading from Beta 1 or 2?** Close the game, extract the new Windows ZIP and open its `ShadesUp.exe`. Select `mods\Kerosene.asi` and choose **Update Shades Up** when offered. This keeps the original backup and your settings. [Manual upgrade and Photo Mode helper](docs/Guide.md#upgrade-from-beta-1)
 
 ## Quick start
 
 1. Install the **larp** ZIP from [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha) on Vodka. Check that **F4** opens Kerosene, then exit the game.
-2. Extract `Shades-Up-0.1.0-beta.2-Windows-PC.zip` outside the game folder. Open `ShadesUp.exe`, select `mods\Kerosene.asi` next to `vodka.exe` and choose **Back up and install Shades Up**. Close the game and use the same tool to restore the original later.
+2. Extract `Shades-Up-0.1.0-beta.3-Windows-PC.zip` outside the game folder. Open `ShadesUp.exe`, select `mods\Kerosene.asi` next to `vodka.exe` and choose **Back up and install Shades Up**. Close the game and use the same tool to restore the original later.
 3. Wear glasses, take off any hat or mask and close the menu. Turn Num Lock on and press **Num 5**. Give the gesture time to finish.
 
-The installer and plugins are unsigned. The [release page](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.2) includes a SHA-256 checksum. See the [manual installation guide](docs/Guide.md#restore-or-install-manually) if you prefer to copy the files yourself.
+The installer and plugins are unsigned. The [release page](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.3) includes a SHA-256 checksum. See the [manual installation guide](docs/Guide.md#restore-or-install-manually) if you prefer to copy the files yourself.
 
 ## FAQ
 
@@ -51,7 +52,7 @@ Raise the glasses, then scroll to the bottom of **Wardrobe**. Choose **Close** o
 
 The optional helper needs [VISE](https://github.com/letilav0/VISE). When setup detects `vise_core.dll`, it offers to add `plugins\ShadesUpPhoto.asi`. Restart the game and let the gesture finish, then wait about two seconds before entering the built-in Photo Mode. Regular controls work without VISE.
 
-JokerXue tested Jason’s black Square Shades in game and confirmed that his glasses stayed raised through Photo Mode in a development build. Beta 2 passed offline simulations. Testing the public ZIP in game is still pending. [Test scope and known limits](docs/Guide.md#compatibility-and-testing)
+JokerXue tested Jason’s black Square Shades in game and confirmed that his glasses stayed raised through Photo Mode in a development build. Beta 3 passed offline movement and upgrade tests. Testing the public ZIP in game is still pending. [Test scope and known limits](docs/Guide.md#compatibility-and-testing)
 
 ## My test PC
 

@@ -45,6 +45,7 @@ struct PhotoGate76 {
         // target skeleton and ownership. No pose writes on the UI thread.
         auto binding=saved.rig;
         binding.photoReady=true;
+        binding.selectedLead=actor;binding.selectedItem=saved.item;binding.selectedDef=v.eyes.front().def;
         if(secondary)return partnerIdentity75(v.p,actor)&&
             shadePose::enablePartner(v.p,saved.verifiedAim,binding);
         return who()==actor&&game::me()==v.p&&shadePose::enable64(saved.verifiedAim,binding);

@@ -38,7 +38,7 @@ struct Companion75 {
             return;
         }
         const auto item=v.eyes.front().item;
-        if(!prefs[i].selected(item)){pause(now,"different glasses",i,item);return;}
+        if(!prefs[i].selected(item)){shadePose::forget29(i);pause(now,"different glasses",i,item);return;}
         if(slot.acquired&&(slot.lead!=i||slot.item!=item||v.p!=slot.ped||v.model!=slot.model||
              !slot.gear.same(v.gear)))release();
         if(slot.acquired)slot.context=v.context;
@@ -68,6 +68,7 @@ struct Companion75 {
         }
         // Recheck the persistent identities immediately before handing off the static pose.
         auto binding=slot.rig;
+        binding.selectedLead=i;binding.selectedItem=item;binding.selectedDef=v.eyes.front().def;
         binding.inScene78=scene;
         binding.photoReady=slot.confirmed&&slot.verifiedRaised==up&&!slot.rig.start67&&
             shadePose::at68(goal,slot.verifiedAim.high);

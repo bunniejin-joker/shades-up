@@ -174,6 +174,7 @@ bool read(View& v,bool manual,int partner=-1,bool stillRecheck=false) {
     if(manual&&ok)for(const auto& w:list)if(w.item==v.eyes[0].item){
         util::log("Shades Up: active item=%08X rawCat=%08X source=%s",w.item,w.cat,lens(w.cat)?"slot":"catalog");
     }
+    if(!manual&&(v.hat||!ok))shadePose::forget29(v.lead);
     if(v.hat)return stop("cover","请先摘下帽子或面具","Remove headgear first.");
     if(!ok){
         if(candidates)return stop("ambiguous","无法确认唯一的眼镜，请重新佩戴","Eyewear ambiguous. Re-equip the pair.");
@@ -234,7 +235,7 @@ void start64(){
                 prefs[i]={item,ini.geti(k+"_on",0)==1};
         }
     }
-    util::log("Shades Up 0.1.0-beta.3 ready: continuous selected pair, wardrobe fallback, scene lock, per-hair fit, Num5. Jason=%08X/%d Lucia=%08X/%d",
+    util::log("Shades Up 0.1.0-beta.4 ready: continuous selected pair, wardrobe fallback, scene lock, per-hair fit, Num5. Jason=%08X/%d Lucia=%08X/%d",
         prefs[1].item,int(prefs[1].enabled),prefs[0].item,int(prefs[0].enabled));
 }
 void drop64(){
@@ -244,11 +245,12 @@ void drop64(){
 void releaseBoth75();
 void allOff64(){
     start64();releaseBoth75();pending64=-1;
+    shadePose::forget29(0);shadePose::forget29(1);
     prefs[0].enabled=prefs[1].enabled=false;store64();
 }
 void reset64(){
     int i=who();if(i<0)return;
-    start64();drop64();pending64=-1;prefs[i]={};store64();
+    start64();drop64();shadePose::forget29(i);pending64=-1;prefs[i]={};store64();
     util::notify(tr("本角色已恢复自动推镜，保留发型微调","Automatic movement restored. Hair adjustments kept."));
 }
 bool acquire64(const View& v,Live64& l,double now,bool inspect,bool partner=false){
@@ -302,7 +304,7 @@ void key(){
     // Use the saved endpoint when an animation momentarily forced the
     // other pose. A new pair still toggles from its own measured pose.
     want64=prefs[i].selected(id)?int(!high64[i]):stable?int(!current.rig.raised):-1;
-    drop64();
+    shadePose::forget29(i);drop64();
     if(stable){
         live=current;
         if(want64!=int(live.rig.raised))request67(v,live,now);
@@ -324,6 +326,7 @@ void primaryTick75(double now,bool scene=false,bool camera=false){
     if(i<0||(!pending&&!prefs[i].enabled)){if(live.acquired)drop64();return;}
     View v;
     if(!read(v,false,-1,!pending)||v.lead!=i||v.eyes[0].item!=(pending?live.item:prefs[i].item)){
+        if(v.hat||v.gear.ambiguous||v.ready)shadePose::forget29(i);
         if(pending&&(live.rig.start67||live.context.custom())){
             pending64=-1;drop64();
             util::notify(tr("造型或角色状态改变，已取消切换","Appearance or player state changed. Cancelled."));
@@ -403,6 +406,9 @@ void primaryTick75(double now,bool scene=false,bool camera=false){
         drop64();return;
     }
     auto binding=live.rig;
+    if(!pending&&!binding.start67&&prefs[i].selected(live.item)){
+        binding.selectedLead=i;binding.selectedDef=v.eyes.front().def;binding.selectedItem=live.item;
+    }
     binding.inScene78=scene;
     binding.photoReady=!pending&&!live.rig.start67&&live.confirmed&&live.verifiedRaised==up&&
         shadePose::at68(up?display.high:display.low,live.verifiedAim.high);
@@ -435,6 +441,17 @@ void primaryTick75(double now,bool scene=false,bool camera=false){
             if(!locked&&up&&v.gear.scalp)editor.show(i,v.gear.scalp,fit);
             if(pending){
                 pending64=-1;prefs[i]={live.item,true};high64[i]=up;store64();
+                // The last frame of a gesture may be followed by an instant
+                // transition to photo mode. Seal this exact verified endpoint
+                // now, without waiting for a fresh polling interval.
+                if(!live.rig.start67&&v.eyes[0].def){
+                    auto finalBinding=live.rig;
+                    finalBinding.selectedLead=i;
+                    finalBinding.selectedItem=live.item;
+                    finalBinding.selectedDef=v.eyes[0].def;
+                    finalBinding.photoReady=true;
+                    shadePose::enable64(live.verifiedAim,finalBinding);
+                }
                 util::log("Shades Up: verified actor=%d item=%08X raised=%d",i,live.item,int(up));
                 util::notify(up?tr("眼镜已推到额头","Glasses raised."):tr("眼镜已放到鼻梁","Glasses lowered."));
             }
@@ -499,10 +516,13 @@ struct MotionLock710 {
     }
 } motion710;
 
+#include "continuity29.inc"
 void tick(double now){
     start64();
-    if(now<next64&&now<companion75.next)return;
+    const unsigned rebuild=shadePose::resetRequests29();
+    if(!rebuild&&now<next64&&now<companion75.next)return;
     const int actor=who();
+    if((prefs[0].enabled||prefs[1].enabled)&&continuity29.update(now,actor,rebuild))return;
     if(companion75.driver>=0&&actor!=companion75.driver){
         companion75.reset();
         if(live.acquired&&live.lead!=actor){drop64();pending64=-1;}

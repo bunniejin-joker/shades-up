@@ -97,7 +97,7 @@ int main(){
                 float rr=0;
                 for(int j=0;j<3;j++)rr=std::max(rr,turn(rot(b.l(j)),rot(last.l(j))));
                 const float we=length(b.fk(1).p-last.fk(1).p),ww=length(b.fk(2).p-last.fk(2).p);
-                const float wt=length(b.fk(9).p-last.fk(9).p);
+                const float wt=length(b.fk(12).p-last.fk(12).p);
                 if((rr>(test<2?4.f:29.f)||ww>(test<2?.01f:.142f))&&++bad<4)
                     printf("jump test%d k%d %.2f yaw %.3f roll%.2f local %.1f %.1f %.1f wrist %.3f\n",test,k,start,yaw,twist,turn(rot(b.l(0)),rot(last.l(0))),turn(rot(b.l(1)),rot(last.l(1))),turn(rot(b.l(2)),rot(last.l(2))),ww);
                 rotMax=std::max(rotMax,rr);elMax=std::max(elMax,we);wrMax=std::max(wrMax,ww);tipMax=std::max(tipMax,wt);

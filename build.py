@@ -11,6 +11,25 @@ UPSTREAM_SHA256 = 'd3eecb0d957e95cc236952722909891db47bbb692b3fee11d9252256f2c8e
 PREFIX = 'Kerosene-0.11.1-alpha/'
 
 
+def prepare_continuity_test(source, out):
+    # Run the actual pose and handover code with simulated rig buffers.
+    body = (source / 'src' / 'bodyshape.cpp').read_text(encoding='utf-8')
+
+    def block(begin, last, end='\n}'):
+        start = body.index(begin)
+        finish = body.index(end, body.index(last, start)) + len(end)
+        return body[start:finish] + '\n'
+
+    poses = (block('bool peek(', 'template <class T> bool rd(', '\n')
+             + block('struct Skel {', 'struct Skel {', '\n};')
+             + block('int slotOf(', 'int parentOf(')
+             + body[body.index('photoClock::Reader stillClock;'):body.index('bool lensRig(')]
+             + block('// Bits 0,1', 'void lensPose('))
+    (out / 'actual-poses.inc').write_text(poses, encoding='utf-8')
+    (out / 'actual-read.inc').write_text(block('bool lensRig(', 'bool readLocalLens('), encoding='utf-8')
+    (out / 'known.inc').write_text(block('bool known29(', 'bool known29('), encoding='utf-8')
+
+
 def stage(archive, out):
     if hashlib.sha256(archive.read_bytes()).hexdigest() != UPSTREAM_SHA256:
         raise SystemExit('Expected the unmodified GitHub source ZIP for Kerosene v0.11.1-alpha. See BUILD.md.')
@@ -45,7 +64,8 @@ def stage(archive, out):
         dest = source / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, dest)
-    for test in ('menu-test.cpp', 'reach-test.cpp', 'motion-test.cpp'):
+    prepare_continuity_test(source, out)
+    for test in ('menu-test.cpp', 'reach-test.cpp', 'motion-test.cpp', 'continuity-test.cpp'):
         shutil.copyfile(ROOT / 'tests' / test, out / test)
     shutil.copyfile(ROOT / 'tools' / 'compile.cmd', out / 'compile.cmd')
 

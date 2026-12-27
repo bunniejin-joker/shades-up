@@ -40,7 +40,7 @@ Iris 是 ChatGPT 在此项目中的署名。协助编写镜架控制、推镜动
 - [ScriptHook VI GTA VI NativeDB](https://github.com/modpapi/scripthook-vi), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). ViceHook adapts names and signatures into its SDK. The integration uses those wrappers unchanged. [ViceHook notice](licenses/ViceHook-NOTICE.md)
 - The Kerosene body-shape source credits [Modmee Character Editor](https://github.com/Modmee/modmee-character-editor), **KLVS and Z-ROX**, SixNG by **holdmysocks**, and OpenVI by **TheoBIET** for methods, research and names.
 - **xuanwoa** and **wangziyi12939** contributed the upstream translation system, Chinese language work and CJK text wrapping. The original credits cover other languages and contributors.
-- The development environment used **Vodka** on Windows. Its maintainers and the upstream authors are independent of this unofficial project.
+- Development began on **Vodka** for Windows and continued on **Darner**. Its maintainers and the upstream authors are independent of this unofficial project.
 
 ## Inspiration and thanks / 灵感与致谢
 

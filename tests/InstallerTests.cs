@@ -34,6 +34,44 @@ namespace ShadesUp {
                 }
             }
         }
+        static void TestDarner(string root, string payload) {
+            var host = Path.Combine(root, "Darner", "native");
+            if (!Directory.Exists(host)) return;
+            var plugins = Path.Combine(host, "plugins");
+            var target = Path.Combine(plugins, Files.PluginName);
+            var helper = Path.Combine(plugins, Files.PhotoName);
+            var data = Path.Combine(plugins, "Kerosene", "settings.ini");
+            File.WriteAllText(data, "fixture settings");
+            var settings = Files.Digest(data);
+            Check(Files.Inspect(target,payload)==State.StockPhoto, "native plugins with VISE Runner 1.1.0");
+            foreach (var file in new[] { "vise_core.dll", "ViceHook.dll", "xinput1_4.dll" }) {
+                var part = Path.Combine(host, file);
+                File.Move(part, part+".pending");
+                Reject(target, payload, State.WrongHook, State.StockPhoto, "reject missing Darner component " + file);
+                File.WriteAllText(part, "wrong version");
+                Reject(target, payload, State.WrongHook, State.StockPhoto, "reject mismatched Darner component " + file);
+                File.Delete(part);
+                File.Move(part+".pending", part);
+            }
+            var duplicate = Path.Combine(host, "mods", Files.PluginName);
+            Directory.CreateDirectory(Path.GetDirectoryName(duplicate));
+            File.Copy(target, duplicate);
+            Reject(target,payload,State.Unsafe,State.StockPhoto,"reject duplicate native trainer");
+            File.Delete(duplicate);
+            File.WriteAllText(helper, "unknown helper");
+            Reject(target,payload,State.PhotoConflict,State.StockPhoto,"reject unknown native helper");
+            File.Delete(helper);
+            Files.Apply(target, payload, State.StockPhoto);
+            Check(Files.Inspect(target,payload)==State.InstalledPhoto &&
+                Files.Digest(helper)==Release.PhotoHash && Files.Digest(target)==Release.PluginHash &&
+                Files.Digest(Files.Backup(target))==Files.StockHash && Files.Digest(data)==settings,
+                "native install and backup preserve settings");
+            File.Move(Path.Combine(host,"vise_core.dll"), Path.Combine(host,"vise_core.dll.removed"));
+            Files.Apply(target, payload, State.InstalledPhoto);
+            Check(Files.Digest(target)==Files.StockHash && !File.Exists(helper) && !File.Exists(Files.Receipt(target)) &&
+                Files.Digest(data)==settings && Directory.GetFiles(plugins,"*.asi").Length==1,
+                "restore native trainer after VISE removal");
+        }
         [STAThread]
         static void Main() {
             Application.EnableVisualStyles();
@@ -44,6 +82,7 @@ namespace ShadesUp {
             string target = Path.Combine(mods, Files.PluginName);
             string stock = Files.Digest(target);
             string payload = Path.Combine(root,"payload", Files.PluginName);
+            TestDarner(root, payload);
             string plugin = Files.Digest(payload);
             string original = Files.Backup(target);
             string fake = Path.Combine(root,"Kerosene.asi");
@@ -162,13 +201,13 @@ namespace ShadesUp {
             Files.Apply(target,payload,State.Installed);
             Check(Files.Digest(photo)==Release.PhotoHash && Files.Digest(target)==stock &&
                 Files.Digest(config)==settings,"base restore leaves manually added helper intact");
-            foreach (int version in new[] { 1, 2 }) {
+            foreach (int version in new[] { 1, 2, 3 }) {
                 string beta = Path.Combine(root, "beta" + version);
                 if (!Directory.Exists(beta)) continue;
                 string label = "Beta " + version;
                 Console.WriteLine("Testing upgrade from " + label);
-                string pluginHash = version == 1 ? Files.Beta1Hash : Files.Beta2Hash;
-                string helperHash = version == 1 ? Files.Beta1PhotoHash : Files.Beta2PhotoHash;
+                string pluginHash = version == 1 ? Files.Beta1Hash : version == 2 ? Files.Beta2Hash : Files.Beta3Hash;
+                string helperHash = version == 1 ? Files.Beta1PhotoHash : version == 2 ? Files.Beta2PhotoHash : Files.Beta3PhotoHash;
                 string old = Path.Combine(beta, Files.PluginName);
                 string oldHelper = Path.Combine(beta, Files.PhotoName);
                 string fit = Path.Combine(data, "shades_up_fit.ini");

@@ -71,6 +71,10 @@ inline bool frame(V x,V guide,Q& q){
     }
     return norm(q);
 }
+// The pad of the left middle finger follows the local bridge midline.
+// The two contact edges are estimated from the frame mount, in metres.
+constexpr int contactDigit719=1;
+inline V bridgePad719(bool lift){return {lift?-.0025f:.0035f,.008f,0.f};}
 struct Beat { float arm=0,slide=0; bool lift=true; };
 // Stop velocity AND acceleration at contact, at the top and at rest.
 inline float ease718(float begin,float end,float v){
@@ -181,9 +185,10 @@ inline bool curl717(const Palm717& palm,Digit717 d,int digit,float weight,Curl71
     const float distal=std::max(.014f,std::min(.0255f,l2*.85f));
     V bones[3]={b-a,c-b,end*distal};
     // MCP, PIP and DIP targets, expressed as cumulative flexion in the palm plane.
-    // Keep the contact finger supple and fold the other fingers in succession.
-    constexpr float bend[4][3]={{.11f,.34f,.49f},{.31f,1.01f,1.39f},{.40f,1.20f,1.67f},{.51f,1.39f,1.84f}};
-    constexpr float spread[4]={.047f,.010f,-.019f,-.044f};
+    // Lead with the middle pad. Keep the adjacent knuckles back and bend
+    // the distal joints so the resting fingers stay in front of the lenses.
+    constexpr float bend[4][3]={{-.16f,.77f,1.34f},{.36f,.52f,.67f},{-.10f,.67f,1.08f},{-.045f,.68f,1.02f}};
+    constexpr float spread[4]={.033f,.001f,-.022f,-.052f};
     constexpr float maxTurn[3]={.98f,1.19f,.84f};
     V straight=palm.forward+palm.radial*spread[digit];
     if(!unit(straight))return false;
@@ -210,7 +215,7 @@ inline bool curl717(const Palm717& palm,Digit717 d,int digit,float weight,Curl71
 struct Input {
     Node upper,fore,hand,head,mountParent;
     Q local[3]{};
-    V tipLocal{.163f,.022f,0},acrossLocal{0,1,0};
+    V tipLocal{.18f,.010f,.020f},acrossLocal{0,1,0};
     // axis of the actual left side of the head
     float lateral=1; V shoulderLine{},padLocal{},volar{};
 };
@@ -235,13 +240,13 @@ inline bool solve(Input in,const shadePose::Point& mount,Beat b,Output& o){
     const float seated=clip(b.arm);
     Q lens=in.mountParent.q*rot(mount.q);
     if(!norm(lens))return false;
-    V lensUp=rotate(lens,{1,0,0}),lensOut=rotate(lens,{0,1,0}),lensLeft=rotate(lens,{0,0,in.lateral});
+    // Once seated, keep lateral offset at zero, including during head turns.
     const float height=b.lift?b.slide:1.f-b.slide;
-    const V goal=bridgeAt+lensLeft*.0505f+lensOut*.009f+lensUp*(b.lift?-.007f:.008f)
-        +(front*.063f+side*.024f)*(1.f-seated);
+    const V goal=bridgeAt+rotate(lens,bridgePad719(b.lift))
+        +(front*.072f+side*.020f)*(1.f-seated);
     // The forearm approaches from outside the cheek. During release the
     // fingertip clears the frame before the arm returns to its native pose.
-    V approach=up*(.95f-.12f*height)-front*(.43f+.17f*height)-side*.45f;
+    V approach=up*(.90f-.10f*height)-front*(.67f+.13f*height)-side*.38f;
     if(!unit(approach))return false;
     const float span=length(in.tipLocal);
     if(!(span>.075f&&span<.245f))return false;
@@ -277,7 +282,7 @@ inline bool solve(Input in,const shadePose::Point& mount,Beat b,Output& o){
     if(!(side2>0))return false;
     V first=dir*along+pole*std::sqrt(side2), second=dir*d-first;
     Q upper,fore,handAxes,tipAxes;
-    V padGuide=front*(-.67f+.18f*height)+side*(-.94f)-up*(.16f+.11f*height);
+    V padGuide=front*(-1.f+.10f*height)-side*.12f-up*(.12f+.07f*height);
     V localPad=in.padLocal;
     if(!unit(localPad)){
         localPad=cross(in.tipLocal,in.acrossLocal);
@@ -309,8 +314,7 @@ inline bool solve(Input in,const shadePose::Point& mount,Beat b,Output& o){
        !frame(restSecond,cross(cross(restFirst,hinge),restSecond),restF))return false;
     upper=upper*inverse(restU)*in.upper.q;
     fore=fore*inverse(restF)*in.fore.q;
-    // Derive pronation from THIS hand and the desired palm. The finger
-    // pad, not the back of the hand, faces the outer corner of the frame.
+    // Share the palm rotation with the forearm as the finger meets the bridge.
     V forward=cross(in.acrossLocal,in.volar);
     if(!unit(forward))forward=in.tipLocal;
     Q palmBasis,neutral;

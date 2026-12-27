@@ -1,12 +1,12 @@
 // Same guarded bodyshape pose pass. Bind by names on the UI thread only.
 struct Arm67 {
-    int upper=-1,fore=-1,hand=-1,head=-1,bridgeParent=-1,right=-1,fallbackEnd=-1;
+    int upper=-1,fore=-1,hand=-1,head=-1,bridgeParent=-1,right=-1;
     int digit[4][3]={{-1,-1,-1},{-1,-1,-1},{-1,-1,-1},{-1,-1,-1}},roll[3]={-1,-1,-1};
     bool ok=false;
 };
 std::atomic<unsigned long> armFrames67{0},armTouch67{0},armBlocked67{0},armFallback67{0};
 std::atomic<int> armFail67{0};
-std::atomic<unsigned long> indexFrames717{0},wristFrames717{0};
+std::atomic<unsigned long> middleFrames719{0},wristFrames717{0};
 Arm67 bind67(const Skel& sk,const shadePose::Rig64& rig){
     Arm67 out;
     int upper=boneIndex(sk.obj,"skel_l_upperarm"),fore=boneIndex(sk.obj,"skel_l_forearm"),
@@ -22,16 +22,6 @@ Arm67 bind67(const Skel& sk,const shadePose::Rig64& rig){
         if(wanted[i]<0||wanted[i]>=sk.n){armFail67.store(2);return {};}
         for(int j=0;j<i;++j)if(wanted[j]==wanted[i]){armFail67.store(3);return {};}
     }
-    auto finger=[&](const char* name){
-        const int bone=boneIndex(sk.obj,name);
-        int current=bone;
-        for(int j=0;current>=0&&current<int(sk.count)&&j<6;++j){
-            current=parentOf(sk,current);
-            if(current==hand)return slotOf(sk,bone);
-        }
-        return -1;
-    };
-    out.fallbackEnd=finger("skel_l_finger13");
     // A finger is accepted only as a complete MCP -> PIP -> DIP chain on
     // this exact hand. Never infer adjacent slots from the first slot.
     const char* digits[4][3]={
@@ -61,6 +51,11 @@ Arm67 bind67(const Skel& sk,const shadePose::Rig64& rig){
             if(!addUnique(s))break;
             out.digit[i][j]=s;last=bone;
         }
+    }
+    // Only the real middle chain can drive a reach. The outside knuckles
+    // define the palm plane, even if the rest of their chain is unavailable.
+    if(out.digit[reach67::contactDigit719][2]<0||out.digit[0][0]<0||out.digit[3][0]<0){
+        armFail67.store(8);return {};
     }
     // Only verified roll helpers directly attached to the forearm can
     // receive twist. Child roll chains already follow their own parent.
@@ -119,31 +114,20 @@ bool hand67(const Arm67& arm,uintptr_t owner,uintptr_t buf,int n,const shadePose
             d.joint[j]={toHand*node(s).q,at(s)};
             d.local[j]=rot(local(s));
         }
-        const float grip=smooth(.06f+.029f*i,.96f,beat.arm);
+        // Give the contact finger a slight lead. Its neighbours stay relaxed.
+        const float delay=i==contactDigit719?.045f:(i==0?.090f:.068f+.018f*i);
+        const float grip=smooth(delay,.96f,beat.arm);
         use[i]=curl717(palm,d,i,grip,fingers[i]);
-        if(i==0&&use[i]){
+        if(i==contactDigit719&&use[i]){
             Curl717 seated;
             if(!curl717(palm,d,i,1.f,seated))return false;
             in.tipLocal=seated.pad;
             in.padLocal=seated.normal;
         }
     }
-    if(use[0]){
-        // The IK target is the contact pose. The actual finger opens as
-        // the arm rises, independently of the approach interpolation.
-        if(!(length(in.tipLocal)>.075f))return false;
-    }else{
-        // Coarser skeletons can omit the middle joint. Still require the
-        // real end bone and a forward index before allowing the hand.
-        ++armFallback67;
-        if(arm.fallbackEnd<0){armFail67.store(8);return false;}
-        auto end=node(arm.fallbackEnd);
-        if(!norm(end.q)){armFail67.store(8);return false;}
-        in.tipLocal=at(arm.fallbackEnd)+rotate(toHand*end.q,{.020f,0,0})+palm.pad*.003f;
-        if(!(dot(in.tipLocal-at(index),palm.forward)>.021f&&length(in.tipLocal)<.235f)){
-            armFail67.store(8);return false;
-        }
-        for(int i=1;i<4;++i)use[i]=false;
+    // Never substitute a different fingertip or a guessed point on a sparse rig.
+    if(!use[contactDigit719]||!(length(in.tipLocal)>.075f)){
+        ++armFallback67;armFail67.store(8);return false;
     }
     Output o;
     if(!solve(in,mount,beat,o)){armFail67.store(5);return false;}
@@ -175,7 +159,7 @@ bool hand67(const Arm67& arm,uintptr_t owner,uintptr_t buf,int n,const shadePose
     bool rolled=false;
     for(int j=0;j<3;++j)if(useRoll[j]){put(local(arm.roll[j]),rolls[j]);rolled=true;}
     if(rolled)++wristFrames717;
-    if(use[0])++indexFrames717;
+    ++middleFrames719;
     ++armFrames67;
     if(beat.arm>.999f&&o.error<.012f&&o.padFacing>=.35f)++armTouch67;
     return true;

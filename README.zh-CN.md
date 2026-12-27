@@ -4,9 +4,9 @@
 
 喜欢杰森和露西娅把墨镜推到额头上的样子？装好 Shades Up 后，在户外也能按一下**小键盘 5** 把墨镜推上去，再按一下放回鼻梁。两人各自记住自己的戴法，切换主角后，站在旁边的那位也会保持原位。
 
-[**下载 Windows 版 Beta 3**](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.3) · [中文官网](https://bunniejin-joker.github.io/shades-up/zh/) · [安装与还原](docs/Guide.zh-CN.md) · [常见问题](#常见问题) · [完整鸣谢](CREDITS.md)
+[**下载 Windows 版 Beta 4**](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.4) · [中文官网](https://bunniejin-joker.github.io/shades-up/zh/) · [安装与还原](docs/Guide.zh-CN.md) · [常见问题](#常见问题) · [完整鸣谢](CREDITS.md)
 
-> **安装前请确认**　这是免费、非官方的单人剧情模组，适用于 Windows x64 上的 **Vodka**、**1.0.2.1** 游戏数据和 **Kerosene v0.11.1-alpha** 的 larp 包。安装时会替换 Kerosene 插件。PS5、Xbox 主机和线上模式均不支持。
+> **安装前请确认**　此免费非官方模组仅支持 Windows x64 单人剧情、1.0.2.1 游戏数据，安装时会替换 Kerosene v0.11.1-alpha 的 larp 插件。Darner 需要 VISE Runner 1.1.0，仍支持旧版 Vodka 目录。
 
 <p align="center">
   <img src="docs/jason-shades-up.png" width="460" alt="杰森身穿米白色细条纹西装，飞行员墨镜架在向后梳起的头发上">
@@ -14,21 +14,21 @@
   <em>游戏摄影 · JokerXue</em>
 </p>
 
-## Beta 3 更新了什么
+## Beta 4 更新了什么
 
-- **重做左手推镜动作。** 食指指腹对准镜框，手腕转动时其余手指逐渐收拢，推好后再放下手。整段约 1.7 秒。
-- **避免两个动作叠在一起。** 游戏自己摘戴眼镜时，模组会暂停手势并保留上次确认的位置。射击或近战中也不会强行抬手。
+- **支持 Darner。** 安装器会核对 `native\plugins` 和上一级目录里的 Kerosene 与 VISE 文件。
+- **改善推镜和位置保持。** 改用左手中指对准鼻梁上的镜桥。游戏切换动作数据时，模组会重新核对角色和镜架，减少拍照、过场和切换主角时眼镜在额头与鼻梁间来回闪动。
 - **只想切换位置？** 在 **F4 → 玩家 → 衣柜 → 推镜手势** 关掉本局抬手动作即可。[完整更新记录](CHANGELOG.md)
 
-**从 Beta 1 或 2 升级？** 退出游戏，解压新版 Windows 压缩包，打开里面的 `ShadesUp.exe`，选中 `mods\Kerosene.asi`，按提示点「更新 Shades Up」。原版备份和个人设置都会保留。[手动升级与拍照插件说明](docs/Guide.zh-CN.md#从-beta-1-升级)
+**从 Beta 1–3 升级？** 退出游戏，解压新版 Windows 压缩包，打开里面的 `ShadesUp.exe`，选中原有的 `Kerosene.asi`，按提示点「更新 Shades Up」。原版备份和个人设置都会保留。[手动升级与拍照插件说明](docs/Guide.zh-CN.md#从-beta-1-升级)
 
 ## 快速上手
 
-1. 在 Vodka 上安装 [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha) 的 **larp** 包。按 **F4** 确认能打开菜单，然后退出游戏。
-2. 将 `Shades-Up-0.1.0-beta.3-Windows-PC.zip` 完整解压到游戏目录以外。双击 `ShadesUp.exe`，在 `vodka.exe` 所在目录选中 `mods\Kerosene.asi`，点「备份并安装 Shades Up」。日后想还原原版，退出游戏后再运行同一工具即可。
+1. 先装好 [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha) 的 **larp** 版，确认能按 **F4** 打开菜单，然后退出游戏。
+2. 将 Windows 版压缩包完整解压到游戏目录外，打开 `ShadesUp.exe`。Darner 选择 `native\plugins\Kerosene.asi`，Vodka 选择 `mods\Kerosene.asi`，点「备份并安装 Shades Up」。
 3. 戴好眼镜，摘下帽子或面具，关掉菜单。开启 Num Lock，按一次**小键盘 5**，等抬手动作完成。
 
-安装器和插件均未签名。[下载页](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.3)附有 SHA-256 校验文件，也可以按[手动安装说明](docs/Guide.zh-CN.md#还原与手动安装)操作。
+安装器和插件均未签名。[下载页](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.4)附有 SHA-256 校验文件，也可以按[手动安装说明](docs/Guide.zh-CN.md#还原与手动安装)操作。
 
 ## 常见问题
 
@@ -50,9 +50,9 @@ Shades Up 只支持 Windows PC，无法给主机版添加快捷键。在兼容�
 
 ### 进入游戏自带的拍照模式后还能保持吗？
 
-需要兼容的 [VISE](https://github.com/letilav0/VISE)。安装器检测到 `vise_core.dll` 时，会提示一并安装 `plugins\ShadesUpPhoto.asi`。重新启动游戏，推镜后等角色放下手，再等约两秒进入拍照模式。没有 VISE 也能正常推镜。
+需要兼容的 [VISE](https://github.com/letilav0/VISE)。安装器检测到 `vise_core.dll` 时，会提示一并安装 `plugins\ShadesUpPhoto.asi`。重新启动游戏，推镜后等角色放下手，再等约两秒进入拍照模式。Vodka 版没有 VISE 也能正常推镜。
 
-JokerXue 已在开发版实测杰森的黑色方形墨镜，也确认过拍照时和退出后的抬镜效果。Beta 3 已通过动作模拟与安装升级测试，公开安装包仍待单独实机复测。[查看测试范围与已知限制](docs/Guide.zh-CN.md#平台和测试范围)
+Beta 4 通过了角色切换模拟和独立安装测试。公开安装包仍待游戏内复测，各款镜架、造型和剧情可能有差异。[查看测试范围与已知限制](docs/Guide.zh-CN.md#平台和测试范围)
 
 ## 我的实测电脑
 
@@ -69,7 +69,7 @@ JokerXue 已在开发版实测杰森的黑色方形墨镜，也确认过拍照�
 | 显示器 | [三星 Odyssey OLED G8 G80SD](https://www.samsung.com/us/monitors/gaming/odyssey-oled-g8-g80sd-32-inch-240hz-oled-uhd-ls32dg800snxza/) · 32 英寸 · 3840 × 2160 · 最高 240 Hz |
 | 手柄 | 索尼 DualSense，USB 有线连接 |
 | 操作系统 | Windows 11 企业版 26H2 x64 · 26300.9974 |
-| 开发环境 | 自定义版 Vodka 0.7.0 · Kerosene 0.11.1-alpha · ViceHook 0.3.4 · VISE Runner 0.5.0 |
+| 开发环境 | Darner · Kerosene 0.11.1-alpha · VISE Runner 1.1.0 |
 | 游戏设置 | 4K HDR10 · DLSS 超高质量（2960 × 1664 → 3840 × 2160）· DLSS 2 倍帧生成 · 帧率选项设为 60 FPS |
 
 ## 为什么会做这个 Mod

@@ -20,11 +20,18 @@ namespace ShadesUp {
         internal const string Beta1PhotoHash = "8ea1daa0da96b27de7640e85b7239051c900319698ea092d428ce349076d7379";
         internal const string Beta2Hash = "b57dcec2c9bfac62d08545b78deef384ffe81e23ae38592cd98c034d00c891c8";
         internal const string Beta2PhotoHash = "5bf2be41bf75985a6f6e1b53454effa47c3c03616a0a00cbcb98cc2e8a8f2805";
+        internal const string Beta3Hash = "e9027849791f651e7a27b96c4892d696fb9dcc6e5b8750b00759afb7e57b5c72";
+        internal const string Beta3PhotoHash = "a93cff5197120fe91ac541c6e102025d0239f59bce4bbcd5e0cc4ceb11c1cf96";
+        // Darner uses VISE Runner 1.1.0 in native, one directory above plugins.
+        const string RunnerHook = "20e3d4a7dec9e66d290cbb03af425465450254021fc3425b027c4b70fdf9aba2";
+        const string RunnerCore = "f4a7cef12fe1a80e9cb891ea060601c2d2c4e4107c10557b3222b7dc42fcf3bc";
+        const string RunnerProxy = "1468947b34a42fd3cc6faffa6bb70bbd2c3ade378710e23cc8c4cfed31864873";
         // Match the managed helper to the exact plugin being replaced. The earliest
         // Beta 1 build had no helper. Never take ownership of a manual installation.
         static string OldPhotoHash(string plugin) {
             if (plugin == Beta1Hash) return Beta1PhotoHash;
             if (plugin == Beta2Hash) return Beta2PhotoHash;
+            if (plugin == Beta3Hash) return Beta3PhotoHash;
             return null;
         }
         internal const string PhotoName = "ShadesUpPhoto.asi";
@@ -83,12 +90,14 @@ namespace ShadesUp {
         static bool Running(string mods) {
             var host = Directory.GetParent(mods);
             if (host == null) return true;
-            foreach (var name in new[] { "vodka", "larp", "game_scarlett_master" }) {
+            foreach (var name in new[] { "darner", "darner-native", "vodka", "larp", "game_scarlett_master" }) {
                 foreach (var process in Process.GetProcessesByName(name)) {
                     using (process) {
                         try {
                             var folder = Path.GetDirectoryName(process.MainModule.FileName);
-                            if (String.Equals(folder, host.FullName, StringComparison.OrdinalIgnoreCase) ||
+                            if ((host.Parent != null && String.Equals(host.Name, "native", StringComparison.OrdinalIgnoreCase)
+                                    && String.Equals(folder, host.Parent.FullName, StringComparison.OrdinalIgnoreCase)) ||
+                                String.Equals(folder, host.FullName, StringComparison.OrdinalIgnoreCase) ||
                                 String.Equals(folder, Path.Combine(host.FullName, "bin"), StringComparison.OrdinalIgnoreCase))
                                 return true;
                         } catch (InvalidOperationException) { }
@@ -103,8 +112,12 @@ namespace ShadesUp {
             if (String.IsNullOrEmpty(target) || !File.Exists(target)) return State.Missing;
             target = Path.GetFullPath(target);
             var mods = Path.GetDirectoryName(target);
+            var host = Directory.GetParent(mods);
+            if (host == null) return State.Unsafe;
+            bool native = String.Equals(Path.GetFileName(mods), "plugins", StringComparison.OrdinalIgnoreCase)
+                && String.Equals(host.Name, "native", StringComparison.OrdinalIgnoreCase);
             if (!String.Equals(Path.GetFileName(target), PluginName, StringComparison.OrdinalIgnoreCase) ||
-                !String.Equals(Path.GetFileName(mods), "mods", StringComparison.OrdinalIgnoreCase) ||
+                (!native && !String.Equals(Path.GetFileName(mods), "mods", StringComparison.OrdinalIgnoreCase)) ||
                 Link(target) || Link(mods)) return State.Unsafe;
             if (Running(mods)) return State.Busy;
             var backup = Backup(target);
@@ -133,7 +146,14 @@ namespace ShadesUp {
             var data = Path.Combine(mods, "Kerosene");
             if (!Directory.Exists(data) || Link(data) || !File.Exists(Path.Combine(data, "banner.png")) ||
                 !File.Exists(Path.Combine(data, "locations.txt"))) return State.Missing;
-            if (!File.Exists(hook) || Link(hook) || Digest(hook) != HookHash) return State.WrongHook;
+            if (native) {
+                if (Present(hook) || Present(Path.Combine(host.FullName, "mods", PluginName)) ||
+                    Present(Path.Combine(host.FullName, PluginName))) return State.Unsafe;
+                if (!Matches(Path.Combine(host.FullName, "ViceHook.dll"), RunnerHook) ||
+                    !Matches(Path.Combine(host.FullName, "vise_core.dll"), RunnerCore) ||
+                    !Matches(Path.Combine(host.FullName, "xinput1_4.dll"), RunnerProxy))
+                    return State.WrongHook;
+            } else if (!Matches(hook, HookHash)) return State.WrongHook;
             if (!File.Exists(payload) || Link(payload) || Digest(payload) != Release.PluginHash)
                 return State.BadPackage;
             string core = Path.Combine(Host(target), "vise_core.dll");

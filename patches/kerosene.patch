@@ -1,6 +1,6 @@
 --- a/src/bodyshape.cpp
 +++ b/src/bodyshape.cpp
-@@ -47,6 +47,11 @@
+@@ -47,6 +47,13 @@
  //     session and says so;
  //   - nothing is written while every slider is at its start; Unload Kerosene puts the character's own body back.
  #include "kerosene.h"
@@ -9,10 +9,12 @@
 +#include "lens_partner.h"
 +#include "lens_slots.h"
 +#include "photo_clock.h"
++#include "mount29.h"
++namespace metaped {mount29::Worn selected29(const Ped&,uint64_t,uint32_t,uintptr_t);}
  
  #include <atomic>
  #include <cstring>
-@@ -666,14 +671,32 @@
+@@ -666,14 +673,32 @@
      util::log("bodyshape: %s hook in place at %p (stub %p, %d threads held for the write)", s.what, reinterpret_cast<void*>(target), static_cast<void*>(s.h->stub), r);
      return "";
  }
@@ -49,7 +51,7 @@
      }
      if (!wait) return;
      for (HookSite& s : g_sites)
-@@ -1404,12 +1427,111 @@
+@@ -1404,12 +1429,281 @@
  
  // ---- the callbacks the stubs call --------------------------------------------------------------
  std::atomic<int> g_poseFault{0};  // 1: a fault inside the pose callback switched the pose features off
@@ -94,26 +96,187 @@
 +    memcpy(p.q,data,16);memcpy(p.p,data+4,12);
 +    return shadePose::inRange(p)&&shadePose::unit(p.q);
 +}
++
++// Bits 0,1 are the old transient driver/partner bindings. Bits 2,3
++// identify Lucia and Jason, irrespective of player, camera or control.
++struct Fixed29 {
++    LensPass pass{};
++    mount29::Worn proof{};
++    uintptr_t buffer=0, layout=0;
++    int channel=-1;
++};
++Fixed29 fixed29[2];
++std::atomic<unsigned> revision29[2]{},requests29{0};
++std::atomic<ULONGLONG> seen29[2]{};
++std::atomic<unsigned long> bound29{0},located29{0},repaired29{0},rejected29{0},gap29{0},offscreen29{0};
++unsigned fixedBit29(int i){return 4u<<i;}
++void erase29(int i){
++    if(i<0||i>1)return;
++    lensOn.fetch_and(~fixedBit29(i),std::memory_order_release);
++    ++revision29[i];fixed29[i]={};seen29[i].store(0);
++}
++void cancel29(int i){
++    if(i<0||i>1)return;
++    AcquireSRWLockExclusive(&lensGuard);
++    erase29(i);
++    for(int c=0;c<2;++c){
++        if(lensPass[c].rig.selectedLead!=i)continue;
++        lensOn.fetch_and(~(1u<<c));++lensEpoch[c];lensPass[c]={};lastPrimary[c].store(0);
++    }
++    ReleaseSRWLockExclusive(&lensGuard);
++}
++bool prep29(Fixed29& s,const Ped& subject,uintptr_t ped,const Skel& sk,int channel,
++            const shadePose::Pair63& pair,const shadePose::Rig64& r,ULONGLONG t){
++    if(!r.selectedItem||!r.selectedDef||r.start67||!r.matched||
++       !mount29::fits(r.selectedLead,r.head,r.base,r.root,r.parent))return false;
++    s.proof=metaped::selected29(subject,ped,r.selectedItem,r.selectedDef);
++    if(!s.proof || !rd(sk.obj+0x18,s.layout)||!mount29::valid(s.layout))return false;
++    s.buffer=sk.buf;
++    s.channel=channel;
++    s.pass={sk.obj,int(sk.count),sk.n,t+photoClock::interval,pair,r,{}, {subject.a,subject.b}};
++    return s.pass.actor.valid();
++}
++// Called with the writer lock. Never keep two grants to the same subject.
++void keep29(const Fixed29& s,ULONGLONG at){
++    const int i=s.pass.rig.selectedLead;
++    auto& other=fixed29[1-i];
++    if(other.pass.owner==s.pass.owner||other.buffer==s.buffer||other.pass.actor==s.pass.actor||
++       other.proof.ped==s.proof.ped)erase29(1-i);
++    auto& prev=fixed29[i];
++    if(prev.pass.owner!=s.pass.owner||prev.proof.item!=s.proof.item||prev.buffer!=s.buffer)++bound29;
++    ++revision29[i];prev=s;seen29[i].store(at);
++    lensOn.fetch_or(fixedBit29(i),std::memory_order_release);
++}
++bool exact29(const Fixed29& s,uintptr_t owner){
++    // A timestamp alone is never sufficient after a camera cut.
++    const auto &r=s.pass.rig;
++    if(owner!=s.pass.owner || !mount29::valid(owner) || !mount29::valid(s.buffer) ||
++       s.proof.def!=r.selectedDef || s.proof.item!=r.selectedItem || !mount29::same(s.proof))return false;
++    Skel check{}; check.obj=owner;
++    uintptr_t layout=0;
++    return rd(owner,check.buf) && check.buf==s.buffer &&
++           rd(owner+0x18,layout)&&layout==s.layout &&
++           rd(owner+0x1d8,check.n)&&check.n==s.pass.slots &&
++           rd(owner+0x1d4,check.count)&&check.count==unsigned(s.pass.count) &&
++           rd(owner+0x1d0,check.n0)&&check.n0==unsigned(r.base) &&
++           r.slot>=0&&r.slot<check.n&&r.root>=0&&r.root<r.base &&
++           slotOf(check,r.root)==r.slot && parentOf(check,r.root)==r.parent;
++}
++// The buffer belongs to this animation job, not to the selection.
++// Rebind only the callback's private copy. Never retain a new address in
++// the script's grant, or make another actor eligible from the render path.
++std::atomic<unsigned long> switched31{0},restored31{0},raced31{0},invalidMap31{0};
++struct Peer31 { uintptr_t owner=0,buffer=0; };
++bool useBuffer31(Fixed29& copy, uintptr_t owner, Peer31 other, bool& rotated) {
++    rotated=false;
++    uintptr_t buf=0;
++    if(!owner||owner!=copy.pass.owner||!rd(owner,buf)||!mount29::valid(buf))return false;
++    if(buf==copy.buffer)return exact29(copy,owner);
++    const auto& rig=copy.pass.rig;
++    const auto& pass=copy.pass;
++    if(!mount29::fits(rig.selectedLead,rig.head,rig.base,rig.root,rig.parent)||
++       pass.slots<=0||pass.slots>2048||pass.count<rig.base||pass.count>4096||
++       rig.start67||!rig.matched||!pass.actor.valid()||!copy.proof)return false;
++    if(other.owner){
++        uintptr_t busy=0;
++        if(owner==other.owner||other.buffer==buf||(rd(other.owner,busy)&&busy==buf))return false;
++    }
++    const size_t length=size_t(2*pass.slots+1)*48+size_t(pass.count)*4;
++    if(buf&0xFu)return false;
++    // A single allocation can span several page regions (e.g. after COW).
++    // Require the whole active range, not just the page holding its slot.
++    const uintptr_t end=buf+length;
++    void* allocation=nullptr;
++    for(uintptr_t p=buf;p<end;){
++        MEMORY_BASIC_INFORMATION mi{};
++        if(!VirtualQuery(reinterpret_cast<const void*>(p),&mi,sizeof mi)||
++           mi.State!=MEM_COMMIT||!mi.AllocationBase||
++           (allocation&&allocation!=mi.AllocationBase)||(mi.Protect&(PAGE_GUARD|PAGE_NOACCESS))||
++           !(mi.Protect&(PAGE_READWRITE|PAGE_WRITECOPY|PAGE_EXECUTE_READWRITE|PAGE_EXECUTE_WRITECOPY)))return false;
++        allocation=mi.AllocationBase;
++        const auto next=uintptr_t(mi.BaseAddress)+mi.RegionSize;
++        if(next<=p)return false;
++        p=next;
++    }
++    // The existing grant still has to prove the exact ped generation, ECS,
++    // equipped item, definition, part, layout, counts, root slot and parent.
++    copy.buffer=buf;
++    if(!exact29(copy,owner))return false;
++    const Skel now{owner,buf,pass.slots,uint32_t(pass.count),uint32_t(rig.base)};
++    const int hd=slotOf(now,rig.head), parent=slotOf(now,rig.parent);
++    if(hd<0||hd==rig.slot||parent==rig.slot)return false;
++    int i=rig.parent;
++    for(int depth=0;depth<24&&i!=rig.head;++depth){
++        if(i<0||i>=rig.base)return false;
++        i=parentOf(now,i);
++    }
++    if(i!=rig.head)return false;
++    uintptr_t still=0;
++    if(!rd(owner,still)||still!=buf)return false;
++    rotated=true;
++    return true;
++}
 +void lensPose(uintptr_t skel,bool afterJob=false){
-+    if(!lensOn.load(std::memory_order_acquire))return;
++    if(!lensOn.load(std::memory_order_acquire)||!skel||g_poseFault.load(std::memory_order_relaxed))return;
 +    if(!TryAcquireSRWLockShared(&lensGuard)){++countBusy;return;}
-+    const int channel=lensSlots::owner(lensOn.load(std::memory_order_relaxed),skel,lensPass[0].owner,lensPass[1].owner);
-+    if(channel<0){ReleaseSRWLockShared(&lensGuard);return;}
-+    const auto generation=lensEpoch[channel].load(std::memory_order_relaxed);
-+    const LensPass pass=lensPass[channel];
++    const unsigned mask=lensOn.load(std::memory_order_relaxed);
++    const int liveRole=lensSlots::owner(mask,skel,lensPass[0].owner,lensPass[1].owner);
++    const int lead=lensSlots::owner(mask>>2,skel,fixed29[0].pass.owner,fixed29[1].pass.owner);
++    if(lead<0&&liveRole<0){ReleaseSRWLockShared(&lensGuard);return;}
++    const auto t=GetTickCount64();
++    const bool useFixed=lead>=0 && (liveRole<0||(!lensPass[liveRole].rig.start67&&
++        lensPass[liveRole].rig.selectedLead==lead&&
++        lensPass[liveRole].rig.selectedItem==fixed29[lead].proof.item&&
++        lensPass[liveRole].actor==fixed29[lead].pass.actor));
++    const int channel=liveRole>=0?liveRole:fixed29[lead].channel;
++    const auto gen=liveRole<0?0:lensEpoch[liveRole].load();
++    const auto rev=useFixed?revision29[lead].load():0;
++    Fixed29 fixed;
++    Peer31 peer;
++    bool rotated=false;
++    if(useFixed){
++        fixed=fixed29[lead];
++        const auto& other=fixed29[1-lead];
++        peer={other.pass.owner,other.buffer};
++    }
++    const LensPass pass=useFixed?fixed.pass:lensPass[liveRole];
 +    ReleaseSRWLockShared(&lensGuard);
 +    if(!afterJob)++countAll;
-+    const auto t=GetTickCount64();
-+    if(generation!=lensEpoch[channel].load()){++countExpired;return;}
++    if(channel<0||channel>1)return;
++    auto current=[&](){
++        return (liveRole<0||gen==lensEpoch[liveRole].load())&&(!useFixed||rev==revision29[lead].load());
++    };
++    if(!current()){++countExpired;return;}
++    if(!useFixed&&lead>=0&&liveRole>=0&&!pass.rig.start67&&pass.rig.selectedLead>=0){
++        // A new static owner supersedes an older role-dependent publication.
++        requests29.fetch_or(1u<<lead);
++        return;
++    }
 +    const bool suspended=t>pass.until;
++    if(useFixed){
++        const auto last=seen29[lead].load();
++        if(!mount29::fresh(last,t)||!useBuffer31(fixed,skel,peer,rotated)||!current()){
++            if(current()&&mount29::same(fixed.proof))++invalidMap31;
++            ++rejected29;
++            if(current())requests29.fetch_or(1u<<lead);
++            return;
++        }
++        if(last!=t&&current()){
++            auto old=last;
++            if(t>old)seen29[lead].compare_exchange_strong(old,t);
++        }
++        if(rotated)++switched31;
++        ++located29;
++        if(suspended)++gap29;
++        if(liveRole<0)++offscreen29;
++    }
 +    if(suspended){
-+        // No script API, allocations, locks or new subjects on the pose job.
-+        // Still require the original owner, rig, endpoint, generation and a
-+        // fresh VISE observation of THIS entity in the SAME pause.
 +        ++stillAttempts;
-+        if(pass.rig.start67||!pass.rig.photoReady){++stillIneligible;++countExpired;return;}
-+        if(!photoClock::permit(stillClock.get(),pass.actor,channel==1,pass.until,t,pass.rig.inScene78)){
-+            ++countExpired;return;
++        if(!useFixed){
++            if(pass.rig.start67||!pass.rig.photoReady){++stillIneligible;++countExpired;return;}
++            if(!photoClock::permit(stillClock.get(),pass.actor,channel==1,pass.until,t,pass.rig.inScene78)){
++                ++countExpired;return;
++            }
 +        }
 +        ++stillPassed;
 +    }
@@ -124,6 +287,7 @@
 +        ++countSecond;
 +    }else ++countOwner;
 +    const uintptr_t buf=*reinterpret_cast<uintptr_t*>(skel);
++    if(useFixed&&(buf!=fixed.buffer||!current())){++raced31;return;}
 +    if(!buf||*reinterpret_cast<int32_t*>(skel+0x1D8)!=pass.slots||
 +       *reinterpret_cast<int32_t*>(skel+0x1D4)!=pass.count||*reinterpret_cast<int32_t*>(skel+0x1D0)!=pass.rig.base||pass.rig.slot<0||pass.rig.slot>=pass.slots){++countMismatch;return;}
 +    if(!afterJob)lastPrimary[channel].store(t,std::memory_order_relaxed);
@@ -133,7 +297,7 @@
 +    lensCalls[channel].fetch_add(1,std::memory_order_relaxed);
 +    const auto start=pass.rig.start67;
 +    if(start&&t>=start&&t-start<reach67::duration){
-+        if(channel!=0||generation!=lensEpoch[channel].load()||!reach67::acceptable(pass.pair,now)){++armBlocked67;return;}
++        if(channel!=0||!current()||!reach67::acceptable(pass.pair,now)){++armBlocked67;return;}
 +        auto beat=reach67::phase(unsigned(t-start));
 +        beat.lift=pass.pair.high.p[0]>pass.pair.low.p[0];
 +        const auto pose=reach67::bridge(pass.pair,beat.slide);
@@ -141,7 +305,15 @@
 +        if(beat.arm>.0001f&&!hand67(pass.arm,skel,buf,pass.slots,pose,beat))++armBlocked67;
 +        memcpy(d,pose.q,16);memcpy(d+4,pose.p,12);
 +    }else{
-+        if(!reach67::apply68(pass.pair,now)||generation!=lensEpoch[channel].load())return;
++        if(!reach67::apply68(pass.pair,now)||!current())return;
++        if(useFixed){
++            // Re-check the selected reference and slot just before the only
++            // pose write. Never carry a cached destination to a new buffer.
++            if(reinterpret_cast<uintptr_t>(d)!=fixed.buffer+size_t(pass.rig.slot)*48||
++               !exact29(fixed,skel)||!current()){++raced31;return;}
++            if(rotated)++restored31;
++            ++repaired29;
++        }
 +        memcpy(d,pass.pair.high.q,16);memcpy(d+4,pass.pair.high.p,12);
 +    }
 +    reinterpret_cast<UpdateFn>(g_base+kSkelUpdate)(skel);
@@ -161,7 +333,7 @@
      } __except (EXCEPTION_EXECUTE_HANDLER) {
          g_face.live.store(nullptr);
          g_bounce.live.store(nullptr);
-@@ -1429,6 +1551,8 @@
+@@ -1429,6 +1723,8 @@
  void poseJobCallback(uintptr_t job) {
      __try {
          hlPoseJob(job);
@@ -170,7 +342,7 @@
      } __except (EXCEPTION_EXECUTE_HANDLER) {
          g_hlOff.store(0);
          g_poseFault.store(1);
-@@ -1567,7 +1691,7 @@
+@@ -1567,7 +1863,7 @@
      const float own = sh.own > 0 ? sh.own : 1.f;
      const float onPed = sizeNow(ped);
      const float hipShare = sh.stand && onPed > 0 ? std::max(0.f, onPed / own - 1.f) : 0.f;
@@ -179,7 +351,7 @@
      if (!need) {
          if (g_face.live.load() || g_bounce.live.load() || g_fit.live.load() || g_hlOff.load() != 0) {
              g_face.live.store(nullptr);
-@@ -1596,7 +1720,8 @@
+@@ -1596,7 +1892,8 @@
          attach(H_POSE, &poseCallback);
          g_poseOk = true;
      }
@@ -189,7 +361,7 @@
          g_hipJobs = true;  // tried once
          std::string why = installHook(H_COPY);
          if (why.empty()) why = installHook(H_POSEJOB);
-@@ -1675,7 +1800,7 @@
+@@ -1675,7 +1972,7 @@
          util::toast("Body Shape: face, fit and bounce switched off after a fault (ViceHook.log)");
      }
      // Nothing set for either character and nothing of ours on the game: nothing to do (not even asking who is played).
@@ -198,7 +370,7 @@
          !g_fit.live.load() && g_hlOff.load() == 0)
          return;
      const int who = playedWho();
-@@ -1786,6 +1911,7 @@
+@@ -1786,6 +2083,7 @@
  }
  
  void shutdown(bool processExit) {
@@ -206,7 +378,7 @@
  #if defined(_WIN32) && defined(_MSC_VER)
      // DllMain: no game calls. The stubs stay (they're never freed); only our callbacks go, once no thread is inside
      // them. When the whole game is exiting its other threads are gone already: nothing to wait for.
-@@ -2012,4 +2138,179 @@
+@@ -2012,4 +2310,256 @@
      return g_root;
  }
  
@@ -275,29 +447,41 @@
 +
 +
 +namespace bodyshape {
-+bool publishLens(const Ped& subject,int channel,const shadePose::Pair63& p,const shadePose::Rig64& rig){
++bool publishLens(const Ped& subject,int channel,const shadePose::Pair63& p,const shadePose::Rig64& rig,bool retainOnly=false){
 +#if defined(_WIN32) && defined(_MSC_VER)
 +    if(!check()||!g_poseWhy.empty()||g_coreFault.load()||g_poseFault.load()||!shadePose::validMotion(p))return false;
 +    Skel sk;
-+    if(channel==1&&(subject==game::me()||rig.start67))return false;
-+    if(channel==0&&rig.inScene78&&subject!=game::me())return false;
-+    if(!openSkel(metaped::pedObject(subject),sk)||!lensRig(sk,rig))return false;
-+    if(channel==1){
++    if(channel<0||channel>1||(retainOnly&&rig.start67))return false;
++    if(!retainOnly&&channel==1&&(subject==game::me()||rig.start67))return false;
++    if(!retainOnly&&channel==0&&rig.inScene78&&subject!=game::me())return false;
++    const auto ped=metaped::pedObject(subject);
++    if(!openSkel(ped,sk)||!lensRig(sk,rig))return false;
++    if(channel==1&&!retainOnly){
 +        Skel main;
 +        if(!openSkel(pedObject(),main)||sk.obj==main.obj||sk.buf==main.buf)return false;
 +    }
 +    if(g_poseOk)refreshGlassesCallbacks();
 +    const auto stamp67=GetTickCount64();
-+    if(stillClock.connect(stamp67))util::log("Shades Up Photo clock attached (0.1.0-beta.3)");
++    if(stillClock.connect(stamp67))util::log("Shades Up Photo clock attached (0.1.0-beta.4)");
 +    const bool active67=rig.start67&&stamp67>=rig.start67&&stamp67-rig.start67<reach67::duration;
 +    const auto arm=active67?bind67(sk,rig):Arm67{};
++    Fixed29 seed;
++    const bool prepared=prep29(seed,subject,ped,sk,channel,p,rig,stamp67);
++    if(retainOnly&&!prepared)return false;
 +    AcquireSRWLockExclusive(&lensGuard);
++    if(retainOnly){
++        keep29(seed,stamp67);
++        ReleaseSRWLockExclusive(&lensGuard);
++        return true;
++    }
 +    // The two story leads can share one ped while a new model is being built.
 +    // Give the controlled lead priority and revoke any stale partner binding.
 +    if((lensOn.load()&lensSlots::bit(1-channel))&&lensPass[1-channel].owner==sk.obj){
 +        if(channel==1){ReleaseSRWLockExclusive(&lensGuard);return false;}
 +        lensOn.fetch_and(~2u);++lensEpoch[1];lensPass[1]={};lastPrimary[1].store(0);
 +    }
++    if(prepared)keep29(seed,stamp67);
++    else if(rig.selectedLead>=0&&rig.selectedLead<2)erase29(rig.selectedLead);
 +    if(lensPass[channel].owner!=sk.obj)lastPrimary[channel].store(0);
 +    ++lensEpoch[channel];
 +    lensPass[channel]={sk.obj,int(sk.count),sk.n,stamp67+(active67?165:photoClock::interval),p,rig,arm,{subject.a,subject.b}};
@@ -321,12 +505,77 @@
 +void report67(){
 +#if defined(_WIN32) && defined(_MSC_VER)
 +    using namespace bodyshape;
-+    util::log("Shades Up left hand index_chain=%lu cuff_roll=%lu",indexFrames717.exchange(0),wristFrames717.exchange(0));
-+    util::log("Shades Up arm_frames=%lu near_target=%lu rejected=%lu estimated_tip=%lu reason=%d",
++    util::log("Shades Up palm=left bridge=center middle_chain=%lu cuff_roll=%lu",middleFrames719.exchange(0),wristFrames717.exchange(0));
++    util::log("Shades Up arm_frames=%lu near_target=%lu rejected=%lu no_middle=%lu reason=%d",
 +        armFrames67.exchange(0),armTouch67.exchange(0),armBlocked67.exchange(0),armFallback67.exchange(0),armFail67.exchange(0));
 +#endif
 +}
++
++// Static rebind after a level of detail change. The head-relative helper
++// bones used by match64 are sometimes not animated for an off-camera lead.
++// In that case require the actor's known topology, mapped mount and a
++// calibrated *local* endpoint. Never use this path for an arm gesture.
++bool known29(const Ped& subject,int actor,const Pair63& pair,Rig64& rig){
++#if defined(_WIN32) && defined(_MSC_VER)
++    using namespace bodyshape;
++    if(actor<0||actor>1||!check()||!g_poseWhy.empty()||g_poseFault.load()||g_coreFault.load())return false;
++    Skel s;
++    if(!openSkel(metaped::pedObject(subject),s))return false;
++    int head=boneIndex(s.obj,"skel_head"),root=actor?290:302;
++    int parent=parentOf(s,root);
++    if(!mount29::fits(actor,head,s.n0,root,parent))return false;
++    int ancestor=parent;
++    for(int m=0;m<24&&ancestor!=head;++m){
++        if(ancestor<0||ancestor>=int(s.n0))return false;
++        ancestor=parentOf(s,ancestor);
++    }
++    if(ancestor!=head||slotOf(s,head)<0)return false;
++    auto slot=slotOf(s,root);
++    if(slot<0||slot==slotOf(s,head)||slot==slotOf(s,parent))return false;
++    Rig64 temp{root,slot,parent,int(s.n0),int(s.count),head,false,true};
++    Point now{};
++    if(!readLocalLens(s,now,temp)||!validMotion(pair))return false;
++    temp.raised=isDisplay(now);
++    if(!at68(now,pair.high)&&!at68(now,pair.low)&&!reach67::apply68(pair,now))return false;
++    rig=temp;
++    return true;
++#else
++    return false;
++#endif
++}
++
++bool retain29(const Ped& subject,const Pair63& pair,const Rig64& rig,int role){
++#if defined(_WIN32) && defined(_MSC_VER)
++    if(role<0||role>1||!rig.selectedItem||rig.start67)return false;
++    return bodyshape::publishLens(subject,role,pair,rig,true);
++#else
++    return false;
++#endif
++}
++void forget29(int i){
++#if defined(_WIN32) && defined(_MSC_VER)
++    bodyshape::cancel29(i);
++#endif
++}
++unsigned resetRequests29(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    return bodyshape::requests29.exchange(0);
++#else
++    return 0;
++#endif
++}
++void report29(){
++#if defined(_WIN32) && defined(_MSC_VER)
++    using namespace bodyshape;
++    const auto n=bound29.exchange(0), seen=located29.exchange(0), repairs=repaired29.exchange(0),
++        invalid=rejected29.exchange(0), holes=gap29.exchange(0), detached=offscreen29.exchange(0);
++    const auto changed=switched31.exchange(0), moved=restored31.exchange(0), raced=raced31.exchange(0), map=invalidMap31.exchange(0);
++    if(n||repairs||invalid||holes||detached||changed||raced)
++        util::log("Shades Up: bindings=%lu checked=%lu corrected=%lu expired-held=%lu detached=%lu denied=%lu current-buffer=%lu restored=%lu changed-during-job=%lu rejected-with-item=%lu",n,seen,repairs,holes,detached,invalid,changed,moved,raced,map);
++#endif
++}
 +void report64(){
++    report29();
 +#if defined(_WIN32) && defined(_MSC_VER)
 +    using namespace bodyshape;
 +    auto* h=g_sites[H_POSE].h;
@@ -386,6 +635,29 @@
 +#endif
 +}
 +}
+--- a/src/metaped.cpp
++++ b/src/metaped.cpp
+@@ -897,1 +897,20 @@
+ }  // namespace metaped
++
++#if defined(_WIN32) && defined(_MSC_VER)
++#include "mount29.h"
++
++namespace metaped {
++// Game-thread only. No functions or pointer resolvers are invoked on the
++// animation thread. The second lookup must yield the same ped and MetaPed.
++mount29::Worn selected29(const Ped& p,uint64_t expected,uint32_t id,uintptr_t definition){
++    uint64_t ped=0,meta=0;
++    if(!definition||!id||!expected||!objects(p,&ped,&meta,nullptr)||ped!=expected)return {};
++    static_assert(kEcsOff==0x9c&&kCountOff==0x160&&kBlocksOff==0x168&&
++                  kEntrySize==0x28&&kCatOff==0x54&&kItemOff==0x50&&kMaxComponents==512);
++    auto r=mount29::capture(ped,meta,g_base+kPedPoolRva,id,definition);
++    if(!r||guardedMeta(r.ecs)!=meta)return {};
++    return r;
++}
++}
++
++#endif
 --- a/src/wardrobe.cpp
 +++ b/src/wardrobe.cpp
 @@ -15,6 +15,9 @@
@@ -470,7 +742,7 @@
      };
  
      ui::get(about)
-+        .info("Shades Up", "Created and play-tested by JokerXue. AI coding by Iris (ChatGPT). Based on Kerosene by ACDevkit and contributors. Windows PC only.", [] { return std::string("0.1.0-beta.3"); })
++        .info("Shades Up", "Created and play-tested by JokerXue. AI coding by Iris (ChatGPT). Based on Kerosene by ACDevkit and contributors. Windows PC only.", [] { return std::string("0.1.0-beta.4"); })
          .info("Kerosene", "A story-mode menu for GTA VI, built on the ViceHook SDK.", [] { return std::string("v" KEROSENE_VERSION_STRING); })
          .info("Target", "", [] { return std::string(KEROSENE_GAME_BUILD_STR); })
          .info("ViceHook", "Script hook, overlay and spawn calls: github.com/0x000NULL/vicehook (MIT).")
@@ -481,7 +753,7 @@
  #define KEROSENE_VERSION_PATCH  1
  #define KEROSENE_VERSION_TAG    "alpha"          // "alpha", "beta", "rc1", "" for a release
 -#define KEROSENE_VERSION_STRING "0.11.1-alpha"
-+#define KEROSENE_VERSION_STRING "0.11.1-alpha+ShadesUp.0.1.0-beta.3"
++#define KEROSENE_VERSION_STRING "0.11.1-alpha+ShadesUp.0.1.0-beta.4"
  
  // The one game build every address-free native id in this plugin was checked against.
  #define KEROSENE_GAME_BUILD     1794606036u      // Xbox Series 1.0.2.1 (game_scarlett_master.exe PE timestamp)

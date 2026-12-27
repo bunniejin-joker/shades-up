@@ -128,6 +128,11 @@ unsigned long calls(){return w.visits;}
 
 namespace shadePose {
 void report64(){}
+void report29(){}
+unsigned resetRequests29(){return 0;}
+bool known29(const Ped&,int,const Pair63&,Rig64&){return false;}
+bool retain29(const Ped&,const Pair63&,const Rig64&,int){return false;}
+void forget29(int){}
 bool enable64(const Pair63& p,const Rig64& r){
     if(!w.enable||!r.matched||!validMotion(p))return false;
     w.story=r.inScene78;w.hold=r.photoReady;

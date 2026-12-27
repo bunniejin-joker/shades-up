@@ -1,5 +1,11 @@
 # Changelog / 更新记录
 
+## [0.1.0-beta.4](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.4) · 2026-12-27
+
+Thank you, Vodka. I’ve moved to Darner.
+
+感谢 Vodka。现在我转战 Darner 了。
+
 ## [0.1.0-beta.3](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.3) · R7.18 · 2026-12-18
 
 ### English

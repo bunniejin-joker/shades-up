@@ -11,7 +11,7 @@ using System.Reflection;
 [assembly: AssemblyCompany("JokerXue")]
 [assembly: AssemblyCopyright("2026 JokerXue. AI coding assistance by Iris (ChatGPT).")]
 [assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.2")]
+[assembly: AssemblyFileVersion("0.1.0.4")]
 [assembly: AssemblyInformationalVersion(ShadesUp.Release.Version)]
 
 namespace ShadesUp {
@@ -95,7 +95,7 @@ namespace ShadesUp {
         string T(string english,string chinese) { return zh ? chinese : english; }
         void Choose() {
             using (var dialog = new OpenFileDialog()) {
-                dialog.Title = T("Select the existing Kerosene.asi under mods", "选择 mods 目录中现有的 Kerosene.asi");
+                dialog.Title = T("Select the existing Kerosene.asi", "选择现有的 Kerosene.asi");
                 dialog.Filter = "Kerosene.asi|Kerosene.asi";
                 dialog.CheckFileExists = true;
                 dialog.RestoreDirectory = true;
@@ -108,9 +108,9 @@ namespace ShadesUp {
         internal void RefreshText() {
             language.Text = T("简体中文","English");
             title.Text = T("Choose your existing Kerosene.asi", "选择已安装的 Kerosene.asi");
-            note.Text = T("Close the game first. Select the file in the mods folder next to vodka.exe.\nSupports Kerosene 0.11.1-alpha (larp) and Shades Up Beta 1 or 2.",
-                          "请先退出游戏。在 vodka.exe 所在目录打开 mods 文件夹，选择原有的插件。\n支持 Kerosene 0.11.1-alpha 的 larp 版及 Shades Up Beta 1、2。");
-            location.Text = Selected.Length == 0 ? @"…\mods\Kerosene.asi" :
+            note.Text = T("Close the game. Choose Kerosene.asi in native\\plugins (Darner) or mods.\nSupports Kerosene 0.11.1-alpha (larp) and Shades Up Beta 1–3.",
+                          "退出游戏。请选择 Darner 的 native\\plugins 或旧版的 mods 目录中的 Kerosene.asi。\n支持 Kerosene 0.11.1-alpha 的 larp 版及 Shades Up Beta 1–3。");
+            location.Text = Selected.Length == 0 ? @"…\Kerosene.asi" :
                 Selected.Length <= 48 ? Selected : "…" + Selected.Substring(Selected.Length-47);
             browse.Text = T("Browse…", "选择文件…");
             credit.Text = T("Kerosene by ACDevkit and contributors     /     AI coding by Iris (ChatGPT)",
@@ -146,7 +146,7 @@ namespace ShadesUp {
                     details.Text = (Files.WithPhoto(mode.Value)
                         ? T("Setup will install or update plugins\\ShadesUpPhoto.asi.\n", "将安装或更新 plugins\\ShadesUpPhoto.asi。\n")
                         : T("No VISE detected. Glasses controls only, without the Photo Mode fix.\n", "未检测到 VISE。可以推镜，暂不安装拍照修复。\n"))
-                        + T("Backup in mods / ", "mods 内的备份文件  ") + Files.BackupName;
+                        + T("Backup / ", "同目录备份文件  ") + Files.BackupName;
                     break;
                 case State.Installed:
                 case State.InstalledPhoto:
@@ -158,8 +158,8 @@ namespace ShadesUp {
                             : T("The original backup is ready.", "已确认原版备份可用。"));
                     break;
                 case State.PhotoConflict:
-                    details.Text = T("Check plugins\\ShadesUpPhoto.asi and the receipt in mods.\nSetup will not overwrite a conflict. See docs/Guide.md.",
-                                     "请检查 plugins\\ShadesUpPhoto.asi 和 mods 内的安装记录。\n存在冲突时不会覆盖文件，详情见 docs/Guide.zh-CN.md。");
+                    details.Text = T("Check plugins\\ShadesUpPhoto.asi and the receipt by Kerosene.asi.\nSetup will not overwrite a conflict. See docs/Guide.md.",
+                                     "请检查 plugins\\ShadesUpPhoto.asi 和 Kerosene.asi 旁的安装记录。\n存在冲突时不会覆盖文件，详情见 docs/Guide.zh-CN.md。");
                     break;
                 case State.Unknown:
                     details.Text = T("Another version or a custom build is installed. This tool leaves it alone.\nUse a separate, clean Kerosene 0.11.1-alpha installation.",
@@ -167,8 +167,8 @@ namespace ShadesUp {
                     break;
                 case State.Missing:
                 case State.WrongHook:
-                    details.Text = T("The original resources or ViceHook could not be verified. Check the official\nKerosene 0.11.1-alpha larp package before trying again.",
-                                     "未能验证原版资源或 ViceHook，请检查原版 Kerosene 0.11.1-alpha 的 larp 包。");
+                    details.Text = T("Cannot verify the loader. Darner needs VISE Runner 1.1.0.\nFor mods, use ViceHook from the Kerosene 0.11.1-alpha larp ZIP.",
+                                     "加载器校验失败。Darner 需要 VISE Runner 1.1.0。\n旧版 mods 需要原版 Kerosene 0.11.1-alpha larp 包内的 ViceHook。");
                     break;
                 case State.BadBackup:
                 case State.NoBackup:
@@ -184,8 +184,8 @@ namespace ShadesUp {
                                      "请先关闭游戏，确认所选文件夹可以正常读写，再重新选择文件。");
                     break;
                 default:
-                    details.Text = T("Choose the original file inside mods. Linked files are unsupported.",
-                                     "请在 mods 内选择实际的 Kerosene.asi 文件，不支持链接。");
+                    details.Text = T("Check the file location, links and duplicate plugins.",
+                                     "请检查文件位置、链接和重复插件。");
                     break;
             }
         }

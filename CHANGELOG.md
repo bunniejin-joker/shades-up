@@ -1,5 +1,21 @@
 # Changelog / 更新记录
 
+## [0.1.0-beta.5](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.5) · 2026-12-30
+
+### English
+
+- An automatic glasses animation no longer releases a confirmed position. An interrupted manual gesture still yields to the game without saving an unfinished change.
+- A saved raised pair can prepare in three steps during a full fade. Setup stops if normal activation has already started. Removed an unused character lookup from wardrobe checks.
+- On reacquisition, an optional read-only `shades_up_native_fit.ini` entry must match the character, model, hair, frame and rig. No personal calibration is included or needed. Regular fits and key bindings keep their existing names.
+- The installer now recognizes Beta 4 and its matching Photo Mode helper. Offline tests covered five frame rates, plus 102 installer checks including upgrades from Beta 1–4 and restoration. The public package still needs an in-game retest.
+
+### 简体中文
+
+- 游戏自动触发摘戴动画时，已确认的眼镜位置会继续保持。手动推镜被打断时仍由游戏接手，未完成的动作不会覆盖上次选择。
+- 上次已将眼镜推到额头时，可在画面全黑期间分三步准备。正常加载开始后会停止预热。衣柜检查也少了一次多余的角色查询。
+- 重新定位眼镜时，只有角色、模型、发型、镜架和骨骼都匹配的鼻梁位置缓存才会生效。`shades_up_native_fit.ini` 为可选的只读文件，安装包不附带个人数据，也不需要手动校准。原有微调与键位继续沿用。
+- 安装器新增对 Beta 4 及其配套拍照插件的识别。已通过五档帧率模拟和 102 项安装器检查，覆盖 Beta 1–4 升级与还原。公开包尚待游戏内复测。
+
 ## [0.1.0-beta.4](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.4) · 2026-12-27
 
 Thank you, Vodka. I’ve moved to Darner.

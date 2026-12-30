@@ -277,6 +277,11 @@ struct ExtraItem { uint32_t item, pack; int16_t cat; uint16_t name, variant; uin
 enum : uint8_t { kExtraStory = 1, kExtraKit = 2, kExtraPhone = 3 };
 enum : uint8_t { kFlagLocked = 1, kFlagAward = 2, kFlagUnsold = 4, kFlagStory = 8, kFlagNever = 16 };
 #include "source/src/wardrobe_catalog.inc"
+#include "source/src/warm_window.h"
+namespace bodyshape {
+shadeWarm::WarmWindow startup;
+void hintSelectedPair(double now,bool selected){startup.begin(now,selected);}
+}
 #include "source/src/glasses.inc"
 namespace harness {
 using namespace shadesUp;
@@ -612,6 +617,67 @@ void catalogTests79(){
     }
     puts("PASS R7.9: all 333 + 251 eyewear IDs, non-glasses, conflicting keys, slot priority, real mount required, 5 rates (mock).");
 }
+void startupAndFit(){
+    init(5100,60);
+    start64();
+    auto& win=bodyshape::startup;
+    CHECK(!win.phase);
+    raiseNow();
+    const auto state=util::disk;
+    const auto tag=hair65::noseKey(1,w.model,w.glass,live.gear,live.rig);
+    CHECK(!tag.empty()&&tag!=hair65::noseKey(0,w.model,w.glass,live.gear,live.rig));
+    CHECK(tag!=hair65::noseKey(1,w.model,w.glass+1,live.gear,live.rig));
+    auto style=live.gear;style.scalp^=1;
+    CHECK(tag!=hair65::noseKey(1,w.model,w.glass,style,live.rig));
+    style.ambiguous=true;
+    CHECK(hair65::noseKey(1,w.model,w.glass,style,live.rig).empty());
+    auto rig=live.rig;rig.parent++;
+    CHECK(tag!=hair65::noseKey(1,w.model,w.glass,live.gear,rig));
+    resetPlugin();start64();
+    CHECK(win.phase==1);
+    bool faded=false;
+    unsigned count=0;
+    auto step=[&](unsigned phase){++count;CHECK(faded&&phase==count);return true;};
+    auto black=[&]{return faded;};
+    const double t=w.time;
+    win.advance(t+.3,true,black,step);
+    CHECK(!count&&win.phase==1);
+    faded=true;
+    win.advance(t+.4,true,black,step);
+    CHECK(!count);
+    for(int j=0;j<4;++j)win.advance(t+.6+.3*j,true,black,step);
+    CHECK(count==3&&!win.phase);
+    win.begin(t,true);win.advance(t+10.,true,black,step);CHECK(!win.phase);
+    win.begin(t,true);win.advance(t+.3,false,black,step);CHECK(!win.phase);
+    win.begin(t,true);win.advance(t+.3,true,black,[](unsigned){return false;});CHECK(!win.phase);
+    win.begin(t,true);store64();CHECK(!win.phase&&util::disk==state);
+    util::Ini prefsFile;prefsFile.load(file64());
+    prefsFile.seti("jason_raised",0);util::disk[file64()]=prefsFile.kv;
+    resetPlugin();start64();CHECK(!win.phase);
+    prefsFile.seti("jason_raised",1);prefsFile.set("jason","1234567Z");
+    util::disk[file64()]=prefsFile.kv;
+    resetPlugin();start64();CHECK(!win.phase);
+    util::disk=state;
+
+    auto point=shadePose::reference64().low;point.p[0]+=.001f;
+    auto str=util::fmt("%.9g %.9g %.9g %.9g %.9g %.9g %.9g",point.p[0],point.p[1],point.p[2],
+                       point.q[0],point.q[1],point.q[2],point.q[3]);
+    shadePose::Point decoded;
+    CHECK(hair65::decode(str,decoded)&&!hair65::decode(str+" junk",decoded));
+    CHECK(!hair65::decode("1 2 3 0 0 0 1",decoded)&&!hair65::decode(std::string(181,'1'),decoded));
+    for(int test=0;test<5;++test){
+        resetPlugin();
+        util::disk[L"mock/shades_up_native_fit.ini"]={{test==1?tag+"_other":tag,
+            test==2?"broken":test==3?"0.030 0 0 0 0 0 1":test==4?"0 0 0 0 0 0 1":str}};
+        const auto before=util::disk;
+        play(Pos::high,1.);
+        CHECK(live.acquired&&live.confirmed&&live.exact==(test==0||test==4));
+        if(!test)CHECK(shadePose::millimetres(live.pair.low,point)<.001f);
+        CHECK(before==util::disk);
+    }
+    puts("PASS saved-pair startup, fade-only preparation, cancellation, validated read-only nose fits.");
+}
+
 void release718(double hz){
     init(7181,hz);raiseNow();
     const auto previous=util::disk;
@@ -623,9 +689,11 @@ void release718(double hz){
     // a lower target before yielding, so feed a matching bone and location.
     w.native718=false;play(Pos::nose,.32);play(Pos::high,.88);
     CHECK(live.confirmed&&high64[1]&&previous==util::disk);
-    w.native718=true;play(Pos::moving,.32);CHECK(!live.acquired&&pending64<0);
+    w.native718=true;play(Pos::moving,.32);
+    CHECK(live.acquired&&live.confirmed&&!live.rig.start67&&pending64<0);
     const auto spontaneous=w.visits;
-    play(Pos::moving,.35);CHECK(spontaneous==w.visits);
+    play(Pos::moving,.35);
+    CHECK(w.visits>spontaneous&&previous==util::disk&&high64[1]);
     w.native718=false;play(Pos::high,.85);CHECK(live.confirmed&&high64[1]);
     w.native718=true;key();CHECK(!live.acquired&&pending64<0&&previous==util::disk);
     w.native718=false;play(Pos::high,.9);CHECK(live.confirmed);
@@ -1200,6 +1268,7 @@ void allStyles(){
 }
 }
 int main(){
+    harness::startupAndFit();
     harness::catalogTests79();
     for(double hz:{24.,30.,60.,120.,165.})harness::release718(hz);
     puts("PASS native handoff, restore selected pair, no double gesture or gesture in combat.");

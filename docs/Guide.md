@@ -1,24 +1,24 @@
 # Shades Up · Installation and controls
 
-**Windows x64 PC · Story Mode · 0.1.0-beta.4**
+**Windows x64 PC · Story Mode · 0.1.0-beta.5 · Pre-release · 2026-12-30**
 
 [Project home by JokerXue](../README.md) · [简体中文](Guide.zh-CN.md)
 
 <a id="upgrade-from-beta-1"></a>
 
-## Upgrade from Beta 1–3
+## Upgrade from Beta 1–4
 
-1. Close the game. Download [the Beta 4 Windows PC ZIP](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.4) and extract it into a new folder outside the game directory.
-2. If you used the Beta 1–3 installer, run the new `ShadesUp.exe`. Select the same `mods\Kerosene.asi` and choose **Update Shades Up**. Setup keeps the original Kerosene backup, shortcuts and saved fits. It also checks and updates a Photo Mode helper installed by the same tool. **Restore original Kerosene** takes you back to stock Kerosene.
-3. If you installed manually, keep the original Kerosene backup and a copy of both existing plugins. Verify the new files against `SHA256SUMS.txt`. Replace `mods\Kerosene.asi` with `payload\Kerosene.asi`. With VISE, also replace `plugins\ShadesUpPhoto.asi` with `payload\ShadesUpPhoto.asi`. Leave the settings in `mods\Kerosene` in place.
-4. Restart the game to load both plugins. If setup reports a conflict, [check your backup and helper files](#restore-or-install-manually) before continuing.
+1. Close the game. Download [the Beta 5 Windows PC ZIP](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.5) and extract it into a new folder outside the game directory.
+2. If you used the installer, run the new `ShadesUp.exe`. Select your existing `native\plugins\Kerosene.asi` on Darner or `mods\Kerosene.asi` on Vodka and choose **Update Shades Up**. Setup keeps the original Kerosene backup, shortcuts and saved fits. It also checks and updates a Photo Mode helper installed by the same tool.
+3. If you installed manually, keep the original Kerosene backup and a copy of your current plugins. Verify the new files against `SHA256SUMS.txt`. Copy `payload\Kerosene.asi` to the location in step 2. With VISE, copy `payload\ShadesUpPhoto.asi` to `native\plugins` on Darner or `plugins` on Vodka. Leave the adjacent `Kerosene` settings folder in place.
+4. If setup reports a conflict, [check your backup and helper files](#restore-or-install-manually) before continuing. Restart the game after the update.
 
 ## Install on a Windows x64 PC
 
 1. Use the **larp** build of [Kerosene v0.11.1-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.11.1-alpha). Confirm **F4** opens the menu, then close the game.
    - **Darner** requires [VISE Runner 1.1.0](https://github.com/letilav0/VISE). Use its `ViceHook.dll`, `vise_core.dll` and `xinput1_4.dll` together in `native`. The existing `Kerosene.asi` and `Kerosene` data folder belong in `native\plugins`. Do not mix in the old ViceHook.
    - **Vodka** uses the original larp `mods` directory, including the ViceHook bundled with it.
-2. From [Beta 4](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.4), download **Shades-Up-0.1.0-beta.4-Windows-PC.zip**. Extract the whole ZIP to a separate folder. GitHub’s source ZIP is for developers.
+2. From [Beta 5](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.5), download **Shades-Up-0.1.0-beta.5-Windows-PC.zip**. Extract the whole ZIP to a separate folder. GitHub’s source ZIP is for developers.
 3. Open **ShadesUp.exe** and select `native\plugins\Kerosene.asi` for Darner or `mods\Kerosene.asi` for Vodka. Check the path and choose **Back up and install Shades Up**.
 4. Start the game. Put on glasses, remove hats or masks, close the menu and tap **Num 5** with Num Lock on. Give the gesture time to finish.
 
@@ -36,7 +36,7 @@ The top-row 5 alone has no default assignment in Shades Up. Pick a combination t
 
 With your glasses on, stand still with your hands free. Close the menu and tap **Num 5** once. The left middle finger reaches for the bridge and guides it up or down. Allow about 1.7 seconds for the hand to drop. To skip the motion for this session, turn off **F4 → Player → Wardrobe → Hand gesture**.
 
-If the game starts its own glasses animation, let it finish. Shades Up keeps your last confirmed position. Tap once more if the glasses are still where they started. When shooting, fighting, using a phone or missing reliable finger positions, the frames may move without a reach. Expect occasional gaps or clipping with some frames, camera angles, hairstyles and sleeves.
+Once you’ve set the position, the game’s own glasses animations no longer release the lock. If one interrupts a gesture you started, Shades Up still lets the game take over and keeps your last confirmed position. Wait for the animation to finish, then tap again if needed. When shooting, fighting, using a phone or missing reliable finger positions, the frames may move without a reach. Expect occasional gaps or clipping with some frames, camera angles, hairstyles and sleeves.
 
 ## Taking a photo
 
@@ -58,6 +58,8 @@ If the game starts its own glasses animation, let it finish. Shades Up keeps you
 
 Height and forward offset move in 0.5 mm steps. Tilt moves in 1° steps. A star marks a saved override. Fit is stored per character and hairstyle, so it carries over to a new pair. Each character remembers the last pair you set. Switching frames leaves the new pair alone. Re-equip the remembered pair to resume, or toggle the new pair to select it.
 
+When loading a saved raised position, Shades Up prepares the glasses in stages only while the screen is black. If `shades_up_native_fit.ini` already exists, the mod can read a matching entry for where the glasses rest on the nose. This optional file isn’t bundled with the ZIP. Shades Up doesn’t create or change it.
+
 ## Camera changes and animations
 
 The mod checks that each character is wearing their selected pair. It checks again after the game updates an animation, including in cinematic cameras, cutscenes and scripted actions such as returning home. If a temporary outfit still includes those glasses, changing the outfit alone no longer releases the lock. The mod can correct the frame without playing the hand gesture.
@@ -66,7 +68,7 @@ A companion must be present. Hats, masks, an unrecognized model or a missing fra
 
 ## Restore or install manually
 
-**Want the previous gesture?** On Vodka, restore Kerosene with the Beta 4 installer, then use the [Beta 3 installer](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.3). Older installers do not support Darner.
+**Returning to an older beta?** Restore stock Kerosene with the Beta 5 installer first. Then run the [Beta 4 installer](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.4) on Darner or Vodka. The [Beta 3 installer](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.3) is for Vodka only.
 
 - **Restore** by closing the game, selecting the same file and choosing **Restore original Kerosene**. The backup `Kerosene.asi.shadesup-original.bak` sits beside the plugin. Settings stay in the adjacent `Kerosene` directory. Only a verified helper added by this installer is removed.
 - **Manual install** requires the same verified versions. Back up the original files outside the game folder and check the original files and the included `SHA256SUMS.txt`. Replace the file from step 3 with `payload\Kerosene.asi`. With VISE, install `payload\ShadesUpPhoto.asi` at the location listed under Photo Mode. For a manual restore, remove only the helper you added and restore your own backup.
@@ -82,9 +84,9 @@ A companion must be present. Hats, masks, an unrecognized model or a missing fra
 
 This release targets **Windows x64 with Darner or Vodka** running game data build **1.0.2.1**. Kerosene identifies that data as Xbox Series. Installation is PC only. Xbox consoles, PlayStation consoles, online play, other game builds and other hosts are unsupported here. Supply your own compatible game and runtime. This download contains no game, launcher, ViceHook or VISE runtime, or personal saves.
 
-JokerXue tested both characters, the nearby companion and Jason’s black Square Shades in development builds. Jason’s glasses also stayed raised during and after a Photo Mode shot.
+JokerXue tested both characters, the nearby companion and Jason’s black Square Shades in earlier development builds. Jason’s glasses also stayed raised during and after a Photo Mode shot.
 
-Beta 4 simulated 12,580 animation frames across both leads, two hair profiles, raising and lowering. All 84 installer checks passed. The public package has yet to be tested in game. Individual frames and scenes may still behave differently.
+The public Beta 5 ZIP still needs in-game testing. Individual frames and scenes may behave differently.
 
 For a report, include the character, hairstyle, glasses, camera mode or animation, expected result and what happened. Crop screenshots to hide personal details.
 

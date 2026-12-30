@@ -11,7 +11,7 @@ using System.Reflection;
 [assembly: AssemblyCompany("JokerXue")]
 [assembly: AssemblyCopyright("2026 JokerXue. AI coding assistance by Iris (ChatGPT).")]
 [assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.4")]
+[assembly: AssemblyFileVersion("0.1.0.5")]
 [assembly: AssemblyInformationalVersion(ShadesUp.Release.Version)]
 
 namespace ShadesUp {
@@ -108,8 +108,8 @@ namespace ShadesUp {
         internal void RefreshText() {
             language.Text = T("简体中文","English");
             title.Text = T("Choose your existing Kerosene.asi", "选择已安装的 Kerosene.asi");
-            note.Text = T("Close the game. Choose Kerosene.asi in native\\plugins (Darner) or mods.\nSupports Kerosene 0.11.1-alpha (larp) and Shades Up Beta 1–3.",
-                          "退出游戏。请选择 Darner 的 native\\plugins 或旧版的 mods 目录中的 Kerosene.asi。\n支持 Kerosene 0.11.1-alpha 的 larp 版及 Shades Up Beta 1–3。");
+            note.Text = T("Close the game. Choose Kerosene.asi in native\\plugins (Darner) or mods.\nSupports Kerosene 0.11.1-alpha (larp) and Shades Up Beta 1–4.",
+                          "退出游戏。请选择 Darner 的 native\\plugins 或旧版的 mods 目录中的 Kerosene.asi。\n支持 Kerosene 0.11.1-alpha 的 larp 版及 Shades Up Beta 1–4。");
             location.Text = Selected.Length == 0 ? @"…\Kerosene.asi" :
                 Selected.Length <= 48 ? Selected : "…" + Selected.Substring(Selected.Length-47);
             browse.Text = T("Browse…", "选择文件…");

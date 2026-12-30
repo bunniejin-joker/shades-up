@@ -7,7 +7,7 @@ struct Lens {
     uint64_t def=0;
 };
 struct View {
-    int lead=-1, gender=-1;
+    int lead=-1;
     Ped p{};
     uint64_t model=0;
     bool hat=false, ready=false;
@@ -163,7 +163,6 @@ bool read(View& v,bool manual,int partner=-1,bool stillRecheck=false) {
     if(!metaped::canWear(&why))return stop("loader","衣柜组件不可用，详情已记录","Wardrobe components unavailable.",why.c_str());
     if(!metaped::worn(v.p,&list,&why))return stop("worn","暂时读不到身上配件，详情已记录","Could not read accessories.",why.c_str());
     if(list.empty())return stop("empty","当前造型还在加载","Appearance not loaded yet.");
-    v.gender=metaped::bodyGender(v.p);
     resolve79(v,list);
     v.gear.finish();
     if(v.gear.ambiguous)return stop("scalp","发型正在切换，稍等一会儿","Hair change in progress.");
@@ -198,7 +197,7 @@ struct Live64 {
     shadePose::Pair63 pair;
     double since=0,report=0;
     unsigned long calls=0;
-    bool acquired=false,confirmed=false;
+    bool acquired=false,confirmed=false,exact=false;
     shadePose::Pair63 verifiedAim{};
     bool verifiedRaised=false;
     shadePose::Point origin68{};
@@ -208,10 +207,12 @@ struct Live64 {
 Live64 live;
 double next64=0,waitUntil64=0;
 int pending64=-1;
+util::Ini noseCache;
 #include "reach67_ui.inc"
 #include "glasses_fit.inc"
 std::wstring file64(){return util::dataDir()+L"shades_up_state.ini";}
 void store64(){
+    bodyshape::hintSelectedPair(0.,false);
     util::Ini ini;
     for(int i:{0,1}){
         std::string k=i?"jason":"lucia";
@@ -224,8 +225,10 @@ void drop64();
 void start64(){
     if(loaded)return;
     loaded=true;
+    noseCache.load(util::dataDir()+L"shades_up_native_fit.ini");
     settings.reload(util::now());
     util::Ini ini;
+    bool hint=false;
     if(ini.load(file64())){
         for(int i:{0,1}){
             std::string k=i?"jason":"lucia";auto value=ini.get(k);
@@ -233,9 +236,12 @@ void start64(){
             unsigned item=0;
             if(value.size()==8&&sscanf(value.c_str(),"%8X",&item)==1&&item!=0)
                 prefs[i]={item,ini.geti(k+"_on",0)==1};
+            if (prefs[i].enabled && high64[i] && item && value.size()==8 &&
+                value.find_first_not_of("0123456789abcdefABCDEF")==std::string::npos) hint=true;
         }
     }
-    util::log("Shades Up 0.1.0-beta.4 ready: continuous selected pair, wardrobe fallback, scene lock, per-hair fit, Num5. Jason=%08X/%d Lucia=%08X/%d",
+    bodyshape::hintSelectedPair(util::now(),hint);
+    util::log("Shades Up 0.1.0-beta.5 ready: continuous selected pair, wardrobe fallback, scene lock, per-hair fit, Num5. Jason=%08X/%d Lucia=%08X/%d",
         prefs[1].item,int(prefs[1].enabled),prefs[0].item,int(prefs[0].enabled));
 }
 void drop64(){
@@ -261,13 +267,22 @@ bool acquire64(const View& v,Live64& l,double now,bool inspect,bool partner=fals
     const bool ok=f.mounted&&shadePose::plan64(rig,f.mount,l.pair,ref);
     if(ok){
         l.origin68=f.mount;
-        // A raised frame has no measured nose pose. Use this character’s reference.
+        // Never derive the nose from the height of a hairstyle. Use a previously
+        // verified lower pose for this frame when available, otherwise stock.
+        // A previous release could leave the Jason fallback on Lucia during
+        // reload. Do not learn that particular position as her resting pose.
         if(rig.raised||(v.lead==0&&shadePose::at68(f.mount,shadePose::reference64().low)))l.pair=ref;
+        const auto token=hair65::noseKey(v.lead,v.model,v.eyes.front().item,v.gear,rig);
+        shadePose::Point seen;
+        if(!token.empty()&&hair65::decode(noseCache.get(token),seen)&&hair65::usablePair({seen,ref.high},ref)&&
+            (rig.raised||shadePose::sameLocal(seen,f.mount))){
+            l.pair.low=seen;l.exact=true;
+        }
         if(!partner&&rig.raised&&live.acquired&&live.confirmed&&live.ped==v.p&&live.lead==v.lead&&
            live.model==v.model&&live.item==v.eyes.front().item&&live.gear.same(v.gear)&&
            live.context.sameAs(v.context)&&hair65::sameRig(rig,live.rig)&&
            live.applied68>0&&shadePose::at68(f.mount,live.shown)){
-            l.pair=live.pair;
+            l.pair=live.pair;l.exact=live.exact;
         }
     }
     if(!ok&&inspect&&now>waitUntil64){
@@ -334,13 +349,11 @@ void primaryTick75(double now,bool scene=false,bool camera=false){
         else if(live.acquired)drop64();else shadePose::release();
         return;
     }
-    // A native clip may also start spontaneously between manual toggles.
-    // An idle dictionary is not a signal to remove the static preference.
-    if(!live.rig.start67&&(!locked||nativeActor718==v.p)&&originalPlaying718(v.p)){
+    // Only an unconfirmed manual change can be cancelled by an automatic clip.
+    // Keep the verified, selected frame in place during spontaneous gestures.
+    if(pending&&!live.rig.start67&&(!locked||nativeActor718==v.p)&&originalPlaying718(v.p)){
         nativeActor718=v.p;
-        if(live.acquired||pending){
-            pending64=want64=-1;drop64();
-        }
+        pending64=want64=-1;drop64();
         next64=now+.08;return;
     }
     nativeActor718={};

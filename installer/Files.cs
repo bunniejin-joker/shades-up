@@ -22,6 +22,8 @@ namespace ShadesUp {
         internal const string Beta2PhotoHash = "5bf2be41bf75985a6f6e1b53454effa47c3c03616a0a00cbcb98cc2e8a8f2805";
         internal const string Beta3Hash = "e9027849791f651e7a27b96c4892d696fb9dcc6e5b8750b00759afb7e57b5c72";
         internal const string Beta3PhotoHash = "a93cff5197120fe91ac541c6e102025d0239f59bce4bbcd5e0cc4ceb11c1cf96";
+        internal const string Beta4Hash = "42bb66a5fbf1c63a6e6d3bd997e73ea3ebc317b331b194ce892021bd0c4e0a34";
+        internal const string Beta4PhotoHash = "c571132eacc10f5964ec980854f3380c161c12d635a5bdf08aec4619e1fd0f0f";
         // Darner uses VISE Runner 1.1.0 in native, one directory above plugins.
         const string RunnerHook = "20e3d4a7dec9e66d290cbb03af425465450254021fc3425b027c4b70fdf9aba2";
         const string RunnerCore = "f4a7cef12fe1a80e9cb891ea060601c2d2c4e4107c10557b3222b7dc42fcf3bc";
@@ -32,6 +34,7 @@ namespace ShadesUp {
             if (plugin == Beta1Hash) return Beta1PhotoHash;
             if (plugin == Beta2Hash) return Beta2PhotoHash;
             if (plugin == Beta3Hash) return Beta3PhotoHash;
+            if (plugin == Beta4Hash) return Beta4PhotoHash;
             return null;
         }
         internal const string PhotoName = "ShadesUpPhoto.asi";

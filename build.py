@@ -80,7 +80,7 @@ def main():
     subprocess.run(['cmd.exe', '/d', '/c', 'compile.cmd'], cwd=out, check=True)
     for name in ('Kerosene.asi', 'ShadesUpPhoto.asi'):
         plugin = out / 'source' / 'build' / name
-        print('Built', plugin, hashlib.sha256(plugin.read_bytes()).hexdigest(), flush=True)
+        print('Built', plugin.relative_to(out), hashlib.sha256(plugin.read_bytes()).hexdigest(), flush=True)
 
 
 if __name__ == '__main__':

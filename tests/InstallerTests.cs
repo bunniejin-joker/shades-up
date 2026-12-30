@@ -66,6 +66,29 @@ namespace ShadesUp {
                 Files.Digest(helper)==Release.PhotoHash && Files.Digest(target)==Release.PluginHash &&
                 Files.Digest(Files.Backup(target))==Files.StockHash && Files.Digest(data)==settings,
                 "native install and backup preserve settings");
+            var beta4 = Path.Combine(root, "beta4");
+            if (Directory.Exists(beta4)) {
+                var receipt = Files.Receipt(target);
+                var backupTime = File.GetLastWriteTimeUtc(Files.Backup(target));
+                File.Copy(Path.Combine(beta4, Files.PluginName), target, true);
+                // Even a valid helper and receipt from this release cannot stand in for Beta 4's.
+                Reject(target,payload,State.PhotoConflict,State.UpgradePhoto,"native Beta 4 rejects a different Photo pair");
+                File.Copy(Path.Combine(beta4, Files.PhotoName), helper, true);
+                File.WriteAllText(receipt, Files.Beta4PhotoHash);
+                Check(Files.Inspect(target,payload)==State.UpgradePhoto, "recognize managed native Beta 4");
+                File.AppendAllText(target, "customized");
+                Reject(target,payload,State.Unknown,State.UpgradePhoto,"preserve customized native Beta 4");
+                Check(Files.Digest(helper)==Files.Beta4PhotoHash && File.ReadAllText(receipt)==Files.Beta4PhotoHash,
+                    "native Beta 4 rejection leaves helper and receipt intact");
+                File.Copy(Path.Combine(beta4, Files.PluginName), target, true);
+                Files.Apply(target, payload, State.UpgradePhoto);
+                Check(Files.Inspect(target,payload)==State.InstalledPhoto &&
+                    Files.Digest(target)==Release.PluginHash && Files.Digest(helper)==Release.PhotoHash &&
+                    File.ReadAllText(receipt)==Release.PhotoHash && Files.Digest(Files.Backup(target))==Files.StockHash &&
+                    File.GetLastWriteTimeUtc(Files.Backup(target))==backupTime && Files.Digest(data)==settings &&
+                    Directory.GetFiles(plugins,".shadesup-*").Length==0,
+                    "native Beta 4 upgrade preserves backup and settings");
+            }
             File.Move(Path.Combine(host,"vise_core.dll"), Path.Combine(host,"vise_core.dll.removed"));
             Files.Apply(target, payload, State.InstalledPhoto);
             Check(Files.Digest(target)==Files.StockHash && !File.Exists(helper) && !File.Exists(Files.Receipt(target)) &&
@@ -201,13 +224,19 @@ namespace ShadesUp {
             Files.Apply(target,payload,State.Installed);
             Check(Files.Digest(photo)==Release.PhotoHash && Files.Digest(target)==stock &&
                 Files.Digest(config)==settings,"base restore leaves manually added helper intact");
-            foreach (int version in new[] { 1, 2, 3 }) {
+            foreach (var release in new[] {
+                new { Version = 1, Plugin = Files.Beta1Hash, Photo = Files.Beta1PhotoHash },
+                new { Version = 2, Plugin = Files.Beta2Hash, Photo = Files.Beta2PhotoHash },
+                new { Version = 3, Plugin = Files.Beta3Hash, Photo = Files.Beta3PhotoHash },
+                new { Version = 4, Plugin = Files.Beta4Hash, Photo = Files.Beta4PhotoHash }
+            }) {
+                int version = release.Version;
                 string beta = Path.Combine(root, "beta" + version);
                 if (!Directory.Exists(beta)) continue;
                 string label = "Beta " + version;
                 Console.WriteLine("Testing upgrade from " + label);
-                string pluginHash = version == 1 ? Files.Beta1Hash : version == 2 ? Files.Beta2Hash : Files.Beta3Hash;
-                string helperHash = version == 1 ? Files.Beta1PhotoHash : version == 2 ? Files.Beta2PhotoHash : Files.Beta3PhotoHash;
+                string pluginHash = release.Plugin;
+                string helperHash = release.Photo;
                 string old = Path.Combine(beta, Files.PluginName);
                 string oldHelper = Path.Combine(beta, Files.PhotoName);
                 string fit = Path.Combine(data, "shades_up_fit.ini");

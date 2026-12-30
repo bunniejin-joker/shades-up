@@ -136,4 +136,23 @@ inline bool display691(const Pair63& p){
     const auto ref=shadePose::baseFor(grid);
     return shadePose::validMotion(p)&&usablePair({p.low,ref.high},ref);
 }
+// Old verified lower endpoints are read-only. Never write a raised adjustment
+// back to the game data or use it to calibrate the lower endpoint.
+inline std::string noseKey(int lead,uint64_t model,uint32_t glass,const Gear& gear,const Rig64& rig){
+    if(!gear.scalp||gear.ambiguous||!glass||!model||!rig.matched)return {};
+    char head[144];std::snprintf(head,sizeof head,"n1_%d_%016llX_%08X_%08X_%d_%d_%d_%d_%d",
+        lead,(unsigned long long)model,gear.scalp,glass,rig.head,rig.root,rig.parent,rig.slot,rig.base);
+    return std::string(head)+"_"+gear.show(Hair)+"_"+gear.show(Aux)+"_"+gear.show(Glass)+"_down";
+}
+inline bool decode(const std::string& text,Point& out){
+    Point m;char tail=0;
+    if(text.size()>180)return false;
+#if defined(_MSC_VER)
+    if(::sscanf_s(text.c_str(),"%f %f %f %f %f %f %f %c",&m.p[0],&m.p[1],&m.p[2],&m.q[0],&m.q[1],&m.q[2],&m.q[3],&tail,1u)!=7)return false;
+#else
+    if(std::sscanf(text.c_str(),"%f %f %f %f %f %f %f %c",&m.p[0],&m.p[1],&m.p[2],&m.q[0],&m.q[1],&m.q[2],&m.q[3],&tail)!=7)return false;
+#endif
+    if(!shadePose::inRange(m)||!shadePose::unit(m.q))return false;
+    out=m;return true;
+}
 } // namespace hair65

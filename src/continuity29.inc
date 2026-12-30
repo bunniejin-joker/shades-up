@@ -35,6 +35,11 @@ struct Continuity29 {
         shadePose::Rig64 rig{};
         const bool up=high64[i];
         if(!shadePose::known29(v.p,i,shadePose::aim64(pair,up),rig))return;
+        const auto key=hair65::noseKey(i,v.model,e.item,v.gear,rig);
+        shadePose::Point low;
+        if(!key.empty()&&hair65::decode(noseCache.get(key),low)&&hair65::usablePair({low,ref.high},ref)){
+            pair.low=low;
+        }
         if(!hair65::display691(pair)||!sceneRig78(rig,i)||persistent75(i)!=v.p||
            game::modelOf(v.p)!=v.model||persistent75(1-i)==v.p||!prefs[i].selected(e.item))return;
         rig.selectedLead=i;rig.selectedItem=e.item;rig.selectedDef=e.def;

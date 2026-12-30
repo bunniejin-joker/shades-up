@@ -9,10 +9,11 @@ import tempfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '0.1.0-beta.4'
+VERSION = '0.1.0-beta.5'
 BETA1_SHA = '6262b01ccfdad0fe6b3dcb415ea43855d08e46db13a90dbad5f53d03115a7f3d'
 BETA2_SHA = 'f0e9109ceffe0dedf65a867ddaad2a1bbdc4fc542ece7d1664c651ff58834dcc'
 BETA3_SHA = '132976a194109dd48c82695359973fc75be1cc6a988d707a6c2cb347620ea46e'
+BETA4_SHA = '9979edef8ded0bd2b54a31a143f41fa6501d36ab57ef351c2d0e32d68663f6a5'
 VISE_SHA = '332fa77015bf4265c0bed805743c5cc403760ab1f9b37d01b5d8a366fb8755df'
 NAME = 'Shades-Up-' + VERSION + '-Windows-PC'
 LARP_SHA = '8e30717aecf466633bc9ca058170e75a6cb30553d0585643ba00c863b0623d9c'
@@ -36,7 +37,7 @@ def csc():
     return compiler
 
 
-def compile_and_check(larp, plugin, stage, beta1=None, beta2=None, beta3=None, vise=None):
+def compile_and_check(larp, plugin, stage, beta1=None, beta2=None, beta3=None, beta4=None, vise=None):
     if digest(larp) != LARP_SHA:
         raise SystemExit('The installer tests require the original Kerosene-0.11.1-alpha-larp.zip.')
     if b'KEROSENE-VERSION:0.11.1-alpha+ShadesUp.' + VERSION.encode() + b':' not in plugin.read_bytes():
@@ -85,7 +86,8 @@ def compile_and_check(larp, plugin, stage, beta1=None, beta2=None, beta3=None, v
         with ZipFile(vise) as archive:
             for name in ('ViceHook.dll', 'vise_core.dll', 'xinput1_4.dll'):
                 (native / name).write_bytes(archive.read('VISE-Runner-Bundle-1.1.0-windows-x64/' + name))
-    for version, previous, expected in ((1, beta1, BETA1_SHA), (2, beta2, BETA2_SHA), (3, beta3, BETA3_SHA)):
+    for version, previous, expected in ((1, beta1, BETA1_SHA), (2, beta2, BETA2_SHA),
+                                        (3, beta3, BETA3_SHA), (4, beta4, BETA4_SHA)):
         if previous is None:
             continue
         if digest(previous) != expected:
@@ -97,7 +99,7 @@ def compile_and_check(larp, plugin, stage, beta1=None, beta2=None, beta3=None, v
                 (folder / name).write_bytes(
                     archive.read(f'Shades-Up-0.1.0-beta.{version}-Windows-PC/payload/' + name))
     subprocess.run([tests], cwd=temp, check=True)
-    print('Validation files', temp)
+    print('Validation files under build directory', temp.name)
     return exe
 
 
@@ -118,7 +120,7 @@ def bundle(exe, plugin, dest):
         raise SystemExit('Choose a new output directory to avoid overwriting an existing release.')
     with ZipFile(zipfile, 'x') as archive:
         for path, data in sorted(items.items()):
-            info = ZipInfo(NAME + '/' + path, (2026, 12, 27, 0, 0, 0))
+            info = ZipInfo(NAME + '/' + path, (2026, 12, 30, 0, 0, 0))
             info.create_system = 0
             info.external_attr = 32
             archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
@@ -137,13 +139,14 @@ def main():
     p.add_argument('--out', type=Path, default=ROOT/'dist')
     p.add_argument('--beta1', type=Path, help='Also test upgrades from the original Beta 1 Windows PC ZIP.')
     p.add_argument('--beta2', type=Path, help='Also test upgrades from the original Beta 2 Windows PC ZIP.')
-    p.add_argument('--test-only', action='store_true')
     p.add_argument('--beta3', type=Path, help='Also test upgrades from the original Beta 3 Windows PC ZIP.')
+    p.add_argument('--beta4', type=Path, help='Also test upgrades from the original Beta 4 Windows PC ZIP.')
     p.add_argument('--vise', type=Path, help='Test the Darner layout against the VISE Runner Bundle 1.1.0 ZIP.')
+    p.add_argument('--test-only', action='store_true')
     a = p.parse_args()
     stage = a.build.resolve()
     plugin = stage / 'source/build/Kerosene.asi'
-    exe = compile_and_check(a.larp.resolve(), plugin, stage, a.beta1, a.beta2, a.beta3, a.vise)
+    exe = compile_and_check(a.larp.resolve(), plugin, stage, a.beta1, a.beta2, a.beta3, a.beta4, a.vise)
     if not a.test_only:
         bundle(exe, plugin, a.out.resolve())
 

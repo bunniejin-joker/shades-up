@@ -1,13 +1,13 @@
 ﻿SHADES UP   /   WINDOWS PC ONLY   /   GTA VI STORY MODE
-0.1.0-beta.4     Created by JokerXue
+0.1.0-beta.5     Created by JokerXue
 AI coding by Iris (ChatGPT)   •   Based on Kerosene by ACDevkit and contributors
 
 ENGLISH
-1. Close the game. If you have Beta 1–3 installed, keep it and its original backup.
+1. Close the game. If you have Beta 1–4 installed, keep it and its original backup.
    Use Kerosene 0.11.1-alpha (larp). On Darner use VISE Runner 1.1.0.
 2. Extract this whole ZIP outside the game directory. Open ShadesUp.exe.
 3. Choose native\plugins\Kerosene.asi on Darner or mods\Kerosene.asi on Vodka.
-   Choose Update Shades Up for Beta 1–3
+   Choose Update Shades Up for Beta 1–4
    or Back up and install Shades Up for a first install. An update keeps your
    original Kerosene backup, shortcuts and fits. Manually installed helpers
    need a manual update. See docs/Guide.md before replacing anything.
@@ -21,11 +21,11 @@ ENGLISH
    same file. For an older beta, restore stock first, then use its installer.
 
 仅限 Windows 64 位电脑 · GTA VI 单人剧情 · 不支持主机或线上
-1. 退出游戏。已装 Beta 1–3 的玩家保留现有插件和原版备份，直接做第 2 步。
+1. 退出游戏。已装 Beta 1–4 的玩家保留现有插件和原版备份，直接做第 2 步。
    初次安装先准备 Kerosene 0.11.1-alpha（larp 包），Darner 另需 VISE Runner 1.1.0。
 2. 将本压缩包完整解压到游戏目录以外。双击 ShadesUp.exe，可切换简体中文。
 3. Darner 选择 native\plugins\Kerosene.asi，Vodka 选择 mods\Kerosene.asi。
-   Beta 1–3 玩家点「更新 Shades Up」，
+   Beta 1–4 玩家点「更新 Shades Up」，
    初次安装点「备份并安装 Shades Up」。更新会保留原版备份、快捷键和发型微调。
    若拍照插件是手动安装的，请按 docs/Guide.zh-CN.md 手动更新。
 4. 戴眼镜、摘帽、关菜单。开启 Num Lock，按小键盘 5。

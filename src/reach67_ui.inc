@@ -70,6 +70,6 @@ void request67(const View& v,Live64& l,double now){
         finish67(l,"busy");return;
     }
     l.report=now+.09+.001*shadePose::motionMs718;
-    util::log("Shades Up request actor=%d hair=%08X glass=%08X up=%d",l.lead,v.gear.scalp,l.item,want64);
+    util::log("Shades Up request actor=%d hair=%08X glass=%08X up=%d measured=%d",l.lead,v.gear.scalp,l.item,want64,int(l.exact));
 }
 

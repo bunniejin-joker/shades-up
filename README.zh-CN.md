@@ -4,7 +4,7 @@
 
 喜欢杰森和露西娅把墨镜推到额头上的样子？装好 Shades Up 后，在户外也能按一下**小键盘 5** 把墨镜推上去，再按一下放回鼻梁。两人各自记住自己的戴法，切换主角后，站在旁边的那位也会保持原位。
 
-[**下载 Windows 版 Beta 4**](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.4) · [中文官网](https://bunniejin-joker.github.io/shades-up/zh/) · [安装与还原](docs/Guide.zh-CN.md) · [常见问题](#常见问题) · [完整鸣谢](CREDITS.md)
+[**下载 Windows 版 Beta 5**](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.5) · [中文官网](https://bunniejin-joker.github.io/shades-up/zh/) · [安装与还原](docs/Guide.zh-CN.md) · [常见问题](#常见问题) · [完整鸣谢](CREDITS.md)
 
 > **安装前请确认**　此免费非官方模组仅支持 Windows x64 单人剧情、1.0.2.1 游戏数据，安装时会替换 Kerosene v0.11.1-alpha 的 larp 插件。Darner 需要 VISE Runner 1.1.0，仍支持旧版 Vodka 目录。
 
@@ -14,13 +14,13 @@
   <em>游戏摄影 · JokerXue</em>
 </p>
 
-## Beta 4 更新了什么
+## Beta 5 更新了什么
 
-- **支持 Darner。** 安装器会核对 `native\plugins` 和上一级目录里的 Kerosene 与 VISE 文件。
-- **改善推镜和位置保持。** 改用左手中指对准鼻梁上的镜桥。游戏切换动作数据时，模组会重新核对角色和镜架，减少拍照、过场和切换主角时眼镜在额头与鼻梁间来回闪动。
-- **只想切换位置？** 在 **F4 → 玩家 → 衣柜 → 推镜手势** 关掉本局抬手动作即可。[完整更新记录](CHANGELOG.md)
+- **记住你选好的位置。** 游戏自动触发摘戴动画时，已经确认的眼镜位置会继续保持。手动推镜被游戏动作打断时，仍保留上次确认的位置。
+- **读档后恢复佩戴。** 上次把眼镜推到额头时，模组可以趁读档黑屏分三步准备。角色重新出现时，还会检查有没有匹配的鼻梁位置缓存。
+- **按键不变。** 按**小键盘 5** 切换位置。想省略手势，可以在 **F4 → 玩家 → 衣柜 → 推镜手势** 关闭本局抬手动作。[完整更新记录](CHANGELOG.md)
 
-**从 Beta 1–3 升级？** 退出游戏，解压新版 Windows 压缩包，打开里面的 `ShadesUp.exe`，选中原有的 `Kerosene.asi`，按提示点「更新 Shades Up」。原版备份和个人设置都会保留。[手动升级与拍照插件说明](docs/Guide.zh-CN.md#从-beta-1-升级)
+**从 Beta 1–4 升级？** 退出游戏，解压新版 Windows 压缩包，打开里面的 `ShadesUp.exe`，选中原有的 `Kerosene.asi`，按提示点「更新 Shades Up」。原版备份和个人设置都会保留。[手动升级与拍照插件说明](docs/Guide.zh-CN.md#从-beta-1-升级)
 
 ## 快速上手
 
@@ -28,7 +28,7 @@
 2. 将 Windows 版压缩包完整解压到游戏目录外，打开 `ShadesUp.exe`。Darner 选择 `native\plugins\Kerosene.asi`，Vodka 选择 `mods\Kerosene.asi`，点「备份并安装 Shades Up」。
 3. 戴好眼镜，摘下帽子或面具，关掉菜单。开启 Num Lock，按一次**小键盘 5**，等抬手动作完成。
 
-安装器和插件均未签名。[下载页](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.4)附有 SHA-256 校验文件，也可以按[手动安装说明](docs/Guide.zh-CN.md#还原与手动安装)操作。
+安装器和插件均未签名。[下载页](https://github.com/bunniejin-joker/shades-up/releases/tag/v0.1.0-beta.5)附有 SHA-256 校验文件，也可以按[手动安装说明](docs/Guide.zh-CN.md#还原与手动安装)操作。
 
 ## 常见问题
 
@@ -52,7 +52,7 @@ Shades Up 只支持 Windows PC，无法给主机版添加快捷键。在兼容�
 
 需要兼容的 [VISE](https://github.com/letilav0/VISE)。安装器检测到 `vise_core.dll` 时，会提示一并安装 `plugins\ShadesUpPhoto.asi`。重新启动游戏，推镜后等角色放下手，再等约两秒进入拍照模式。Vodka 版没有 VISE 也能正常推镜。
 
-Beta 4 通过了角色切换模拟和独立安装测试。公开安装包仍待游戏内复测，各款镜架、造型和剧情可能有差异。[查看测试范围与已知限制](docs/Guide.zh-CN.md#平台和测试范围)
+Beta 5 通过了角色切换模拟和独立安装测试。公开安装包仍待游戏内复测，各款镜架、造型和剧情可能有差异。[查看测试范围与已知限制](docs/Guide.zh-CN.md#平台和测试范围)
 
 ## 我的实测电脑
 
